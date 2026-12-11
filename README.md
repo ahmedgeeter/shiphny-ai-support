@@ -60,7 +60,7 @@ docker-compose up --build
 ```
 
 The services will spin up on:
-- **Backend API:** `http://localhost:8000/docs`
+- **Backend API:** `http://localhost:8000/api/docs`
 - **Frontend App:** `http://localhost:3000`
 - **PostgreSQL:** `localhost:5432`
 - **Redis:** `localhost:6379`

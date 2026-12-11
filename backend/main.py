@@ -92,7 +92,10 @@ app.include_router(chat_router)
 app.include_router(analytics_router)
 app.include_router(customers_router)
 app.include_router(bookings_router)
-app.include_router(debug_router)
+# Debug routes call the LLM providers and show API key prefixes, so they are
+# only mounted when DEBUG=true (never on the public deployment).
+if settings.debug:
+    app.include_router(debug_router)
 
 if __name__ == "__main__":
     uvicorn.run(

@@ -18,7 +18,8 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str
     full_name: str | None = None
-    role: RoleEnum = RoleEnum.CUSTOMER
+    # No role field: public sign-up always creates a customer. Admins come from
+    # the seed script, so a client cannot register itself as an admin.
 
 class UserResponse(BaseModel):
     id: int
@@ -39,7 +40,7 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)) -> A
         email=user_in.email,
         hashed_password=get_password_hash(user_in.password),
         full_name=user_in.full_name or "New Customer",
-        role=user_in.role,
+        role=RoleEnum.CUSTOMER,
         wallet_balance=1000.0  # Free initial balance
     )
     db.add(user)
