@@ -1,6 +1,6 @@
 import { API_BASE } from '../utils/constants'
 import React, { useState, useRef, useEffect } from 'react'
-import { Send, User, Headphones, Loader2, AlertCircle, MessageCircle, X } from 'lucide-react'
+import { Send, User, Headphones, AlertCircle, MessageCircle, X, RotateCcw } from 'lucide-react'
 import { Language } from '../translations'
 
 interface Message {
@@ -12,6 +12,19 @@ interface Message {
 
 interface ChatWidgetProps {
   apiStatus: 'checking' | 'online' | 'offline'
+}
+
+// The backend runs on a free plan that sleeps when idle, so the first reply
+// after a quiet spell can take up to a minute. These notes tell the visitor
+// the reply is on its way instead of showing a bare spinner.
+const SLOW_REPLY_AFTER_SECONDS = 6
+const VERY_SLOW_REPLY_AFTER_SECONDS = 25
+const REQUEST_TIMEOUT_MS = 90_000
+
+function pendingNote(seconds: number): string {
+  if (seconds >= VERY_SLOW_REPLY_AFTER_SECONDS) return 'ما زلنا نجهّز ردك، شكراً لصبرك 🙏'
+  if (seconds >= SLOW_REPLY_AFTER_SECONDS) return 'المساعدة تستعد الآن، والرد في الطريق خلال لحظات ⏳'
+  return 'جاري الرد...'
 }
 
 
@@ -28,28 +41,40 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [failedText, setFailedText] = useState<string | null>(null)
+  const [waitSeconds, setWaitSeconds] = useState(0)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, isLoading, waitSeconds >= SLOW_REPLY_AFTER_SECONDS, error])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!input.trim() || isLoading) return
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input.trim(),
-      timestamp: new Date()
+  // Count the seconds while a reply is pending, to pick the note to show.
+  useEffect(() => {
+    if (!isLoading) {
+      setWaitSeconds(0)
+      return
     }
+    const started = Date.now()
+    const timer = setInterval(() => setWaitSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [isLoading])
 
-    setMessages(prev => [...prev, userMessage])
-    const userText = input.trim()
-    setInput('')
+  const sendMessage = async (userText: string, addToChat: boolean) => {
+    if (addToChat) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        role: 'user',
+        content: userText,
+        timestamp: new Date()
+      }])
+    }
     setIsLoading(true)
     setError(null)
+    setFailedText(null)
+
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
     // ── Call Backend API ──
     try {
@@ -65,7 +90,8 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
           customer_id: 1,
           session_id: sessionId,
           language: 'ar'
-        })
+        }),
+        signal: controller.signal
       })
 
       if (!response.ok) throw new Error('Failed to get response')
@@ -78,11 +104,29 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
         content: data.response,
         timestamp: new Date()
       }])
-    } catch {
-      setError('عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.')
+    } catch (err) {
+      setFailedText(userText)
+      setError(
+        err instanceof DOMException && err.name === 'AbortError'
+          ? 'الرد تأخر أكثر من المعتاد. اضغط "إعادة المحاولة" وسنرد عليك فوراً.'
+          : 'عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.'
+      )
     } finally {
+      clearTimeout(timeout)
       setIsLoading(false)
     }
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!input.trim() || isLoading) return
+    const userText = input.trim()
+    setInput('')
+    sendMessage(userText, true)
+  }
+
+  const handleRetry = () => {
+    if (failedText && !isLoading) sendMessage(failedText, false)
   }
 
   return (
@@ -124,8 +168,15 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
             <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
               <Headphones className="w-4 h-4 text-red-600" />
             </div>
-            <div className="bg-white px-4 py-3 rounded-2xl border border-gray-200 shadow-sm">
-              <Loader2 className="w-4 h-4 animate-spin text-red-500" />
+            <div className="bg-white px-3 py-2.5 rounded-2xl rounded-br-none border border-gray-200 shadow-sm text-right" role="status" aria-live="polite">
+              <div className="flex items-center gap-2">
+                <span className="flex gap-1" aria-hidden="true">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-bounce [animation-delay:-0.3s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-bounce [animation-delay:-0.15s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-bounce" />
+                </span>
+                <span className="text-sm text-gray-600">{pendingNote(waitSeconds)}</span>
+              </div>
             </div>
           </div>
         )}
@@ -133,7 +184,13 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
         {error && (
           <div className="flex items-center gap-2 p-3 bg-red-50 text-red-600 rounded-xl text-sm">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <p>{error}</p>
+            <p className="flex-1">{error}</p>
+            {failedText && (
+              <button onClick={handleRetry} className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1 bg-white border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition-all">
+                <RotateCcw className="w-3.5 h-3.5" />
+                إعادة المحاولة
+              </button>
+            )}
           </div>
         )}
 
