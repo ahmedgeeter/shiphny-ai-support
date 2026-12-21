@@ -4,6 +4,7 @@ Uses Llama 3.3 70B via Groq API for Shiphny Express
 Bilingual: Arabic + English with auto-detection
 """
 
+import logging
 import os
 import time
 import re
@@ -11,6 +12,8 @@ from typing import Optional, Dict, Any, List
 from dataclasses import dataclass
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -495,7 +498,7 @@ class GroqAIService:
                 lines.append(f"- {b.to_ai_context(mask_phone=True)}")
             return "\n".join(lines)
         except Exception as e:
-            print(f"[GroqAI] Could not load bookings: {e}")
+            logger.warning("Could not load bookings: %s", e)
             return ""
 
     async def generate_response(
@@ -690,15 +693,15 @@ class GroqAIService:
                                 ai_content = _text
                                 tokens_used = data.get("usage", {}).get("total_tokens", 0)
                                 model_used = f"openrouter/{_or_model.split('/')[-1]}"
-                                print(f"[AI]  OpenRouter ({_or_model})")
+                                logger.info("Reply from OpenRouter (%s)", _or_model)
                         else:
-                            print(f"[AI] OpenRouter {_or_model} → {response.status_code}")
+                            logger.warning("OpenRouter %s returned %s", _or_model, response.status_code)
                 except Exception as e:
-                    print(f"[AI] OpenRouter {_or_model}: {e}")
+                    logger.warning("OpenRouter %s failed: %s", _or_model, e)
 
         # ── 2) Groq ──
         if not ai_content and self.api_key:
-            print("[AI] Trying Groq...")
+            logger.info("Trying Groq")
             for _attempt in range(2):
                 try:
                     async with httpx.AsyncClient(timeout=30.0) as client:
@@ -713,24 +716,24 @@ class GroqAIService:
                             ai_content = data["choices"][0]["message"]["content"]
                             tokens_used = data.get("usage", {}).get("total_tokens", 0)
                             model_used = f"groq/{self.model}"
-                            print(f"[AI]  Groq ({self.model})")
+                            logger.info("Reply from Groq (%s)", self.model)
                             break
                         elif response.status_code == 429:
                             if _attempt == 0:
                                 import asyncio
                                 await asyncio.sleep(1)
                         else:
-                            print(f"[AI] Groq {response.status_code}: {response.text[:100]}")
+                            logger.warning("Groq returned %s: %s", response.status_code, response.text[:100])
                             break
                 except Exception as e:
-                    print(f"[AI] Groq: {e}")
+                    logger.warning("Groq failed: %s", e)
                     break
 
         # ── 3) Gemini ──
         if not ai_content:
             gemini_key = os.getenv("GEMINI_API_KEY")
             if gemini_key:
-                print("[AI] Trying Gemini...")
+                logger.info("Trying Gemini")
                 try:
                     _sys = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
                     _gemini_contents = []
@@ -740,8 +743,8 @@ class GroqAIService:
                     if not _gemini_contents or _gemini_contents[-1]["role"] != "user":
                         _gemini_contents.append({"role": "user", "parts": [{"text": user_message}]})
                     _gemini_url = (
-                        f"https://generativelanguage.googleapis.com/v1beta/models/"
-                        f"gemini-2.0-flash:generateContent?key={gemini_key}"
+                        "https://generativelanguage.googleapis.com/v1beta/models/"
+                        "gemini-2.0-flash:generateContent"
                     )
                     _gemini_payload = {
                         "system_instruction": {"parts": [{"text": _sys}]},
@@ -750,23 +753,24 @@ class GroqAIService:
                     }
                     async with httpx.AsyncClient(timeout=30.0) as client:
                         r = await client.post(_gemini_url, json=_gemini_payload,
-                                              headers={"Content-Type": "application/json"})
+                                              headers={"Content-Type": "application/json",
+                                                       "x-goog-api-key": gemini_key})
                         if r.status_code == 200:
                             data = r.json()
                             ai_content = data["candidates"][0]["content"]["parts"][0]["text"]
                             model_used = "gemini/gemini-2.0-flash"
-                            print("[AI]  Gemini")
+                            logger.info("Reply from Gemini")
                         else:
-                            print(f"[AI] Gemini {r.status_code}: {r.text[:150]}")
+                            logger.warning("Gemini returned %s: %s", r.status_code, r.text[:150])
                 except Exception as e:
-                    print(f"[AI] Gemini: {e}")
+                    logger.warning("Gemini failed: %s", e)
 
         # ── 4) Smart static fallback ──
         if not ai_content:
             from app.services.fallback_responses import get_fallback_response
             ai_content = get_fallback_response(user_message, detected_lang)
             model_used = "static-fallback"
-            print("[AI] Using static fallback")
+            logger.warning("All AI providers failed, using static fallback")
 
         # Calculate metrics
         response_time = (time.time() - start_time) * 1000

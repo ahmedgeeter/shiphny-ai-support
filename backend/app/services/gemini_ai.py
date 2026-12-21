@@ -3,10 +3,13 @@ Gemini AI Service - Fallback when Groq rate limits
 Uses gemini-2.0-flash via REST API (no extra SDK needed)
 """
 
+import logging
 import os
-import time
-import httpx
 from typing import Optional
+
+import httpx
+
+logger = logging.getLogger(__name__)
 
 
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
@@ -40,13 +43,13 @@ async def gemini_generate(system_prompt: str, user_message: str, history: list =
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                f"{GEMINI_API_URL}?key={api_key}",
+                GEMINI_API_URL,
                 json=payload,
-                headers={"Content-Type": "application/json"}
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key}
             )
             response.raise_for_status()
             data = response.json()
             return data["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
-        print(f"[Gemini] Error: {e}")
+        logger.warning("Gemini request failed: %s", e)
         return None
