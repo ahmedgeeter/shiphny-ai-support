@@ -1,5 +1,5 @@
 import React from 'react'
-import { Globe, MapPin, PlusCircle, Link, Hash } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { ShiphnyLogo } from '../common/ShiphnyLogo'
 import { Page, C } from '../../utils/constants'
 import { Translations, Language } from '../../translations'
@@ -11,14 +11,6 @@ interface FooterProps {
 }
 
 export function Footer({ t, lang, onNavigate }: FooterProps) {
-  const isRtl = lang === 'ar'
-  const socialLinks = [
-    { icon: Globe, href: '#', label: 'Facebook' },
-    { icon: Hash, href: '#', label: 'Instagram' },
-    { icon: Link, href: '#', label: 'Twitter' },
-    { icon: PlusCircle, href: '#', label: 'LinkedIn' },
-  ]
-
   return (
     <footer className="relative overflow-hidden" style={{ backgroundColor: C.secondary }}>
       {/* Background glowing effects */}
@@ -39,17 +31,6 @@ export function Footer({ t, lang, onNavigate }: FooterProps) {
               </div>
             </div>
             <p className="text-gray-400 text-sm leading-relaxed mb-8 pr-4">{t.footer.description}</p>
-            <div className="flex gap-3">
-              {socialLinks.map((s, i) => {
-                const Icon = s.icon
-                return (
-                  <a key={i} href={s.href} aria-label={s.label}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/5 hover:bg-red-500 hover:-translate-y-1 transition-all duration-300 text-gray-400 hover:text-white shadow-lg">
-                    <Icon className="w-5 h-5" />
-                  </a>
-                )
-              })}
-            </div>
           </div>
 
           {/* Quick Links */}
