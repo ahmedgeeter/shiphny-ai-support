@@ -9,7 +9,6 @@ email-validator==2.1.1
 # Database
 sqlalchemy==2.0.27
 aiosqlite==0.20.0
-redis==5.0.1
 alembic==1.13.1
 asyncpg==0.29.0
 psycopg2-binary==2.9.9
@@ -23,7 +22,6 @@ langfuse==2.60.10
 langchain-openai==0.2.14
 
 # Utilities
-aiofiles==23.2.1
 passlib[bcrypt]==1.7.4
 # passlib 1.7.4 breaks with bcrypt>=4.1 (hashing raises a 72-byte ValueError)
 bcrypt==4.0.1

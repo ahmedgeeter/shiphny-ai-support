@@ -1,5 +1,5 @@
 import React from 'react'
-import { Headphones, Phone, MessageCircle } from 'lucide-react'
+import { Headphones } from 'lucide-react'
 import { ChatWidget } from '../components/ChatWidget'
 import { Translations } from '../translations'
 import { C } from '../utils/constants'
@@ -37,32 +37,6 @@ export function SupportPage({ t, apiStatus }: SupportPageProps) {
           className="bg-white rounded-[2.5rem] shadow-2xl shadow-gray-200/50 p-6 sm:p-10 border border-gray-100"
         >
           <ChatWidget apiStatus={apiStatus} />
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="mt-8 grid sm:grid-cols-2 gap-6"
-        >
-          <a href="tel:19282" className="group flex items-center gap-5 bg-white rounded-3xl p-6 shadow-lg shadow-gray-200/50 border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 bg-blue-50 group-hover:scale-110 transition-transform duration-300">
-              <Phone className="w-6 h-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500 font-medium mb-1">{t.tracking.hotline}</p>
-              <p className="font-extrabold text-2xl" style={{ color: C.secondary }}>19282</p>
-            </div>
-          </a>
-          <a href="https://wa.me/201001928200" target="_blank" rel="noreferrer" className="group flex items-center gap-5 bg-white rounded-3xl p-6 shadow-lg shadow-gray-200/50 border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 bg-green-50 group-hover:scale-110 transition-transform duration-300">
-              <MessageCircle className="w-6 h-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500 font-medium mb-1">WhatsApp</p>
-              <p className="font-extrabold text-2xl" style={{ color: C.secondary }}>01001928200</p>
-            </div>
-          </a>
         </motion.div>
       </div>
     </div>

@@ -5,7 +5,7 @@ Knowledge Base Model - Articles for AI to reference
 import enum
 from datetime import datetime
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, Enum, Boolean, Index
+from sqlalchemy import Boolean, Column, DateTime, Enum, Index, Integer, String, Text
 
 from app.db.database import Base
 

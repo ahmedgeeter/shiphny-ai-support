@@ -1,10 +1,9 @@
 import pytest
-from sqlalchemy import select
-
 from app.models.shipment import Shipment, ShipmentStatus
 from app.services.tools.billing_tools import get_billing_info
 from app.services.tools.identity import matches_phone
 from app.services.tools.shipment_tools import cancel_shipment, verify_and_get_shipment
+from sqlalchemy import select
 
 
 async def _status(db):

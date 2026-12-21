@@ -1,26 +1,25 @@
 import asyncio
 import os
+import random
+import secrets
 import sys
 from datetime import datetime, timedelta
-import random
 
 # Add backend directory to sys.path so we can import app modules
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-
-from app.db.database import AsyncSessionLocal, init_db
-from app.models.customer import Customer, RoleEnum, CustomerTier
-from app.models.shipment import Shipment, ShipmentStatus
 from app.core.security import get_password_hash
+from app.db.database import AsyncSessionLocal, init_db
+from app.models.customer import Customer, CustomerTier, RoleEnum
+from app.models.shipment import Shipment, ShipmentStatus
+from sqlalchemy.future import select
 
 # Try to import faker, if not present fallback to static generation
 try:
     from faker import Faker
     fake = Faker(['ar_EG', 'en_US'])
 except ImportError:
-    print("Faker not installed. Run `pip install faker` inside the container to use realistic names.")
+    print("Faker not installed. Using placeholder names.")
     fake = None
 
 async def seed_db():
@@ -33,10 +32,11 @@ async def seed_db():
         result = await db.execute(select(Customer).where(Customer.email == "admin@shiphny.com"))
         admin = result.scalars().first()
         if not admin:
-            print("Creating admin user (admin@shiphny.com / admin123)...")
+            admin_password = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(12)
+            print(f"Creating admin user admin@shiphny.com. Password: {admin_password}")
             admin = Customer(
                 email="admin@shiphny.com",
-                hashed_password=get_password_hash("admin123"),
+                hashed_password=get_password_hash(admin_password),
                 full_name="System Administrator",
                 role=RoleEnum.ADMIN,
                 is_active=True,

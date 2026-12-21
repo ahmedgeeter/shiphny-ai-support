@@ -7,7 +7,7 @@ agent needs tool calling and ChatOpenAI supports it for all of them.
 
 import logging
 import os
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
@@ -48,7 +48,7 @@ def get_available_llms() -> list[ChatOpenAI]:
     ]
 
 
-def get_llm_with_tools(tools: Sequence[BaseTool]) -> Optional[Runnable]:
+def get_llm_with_tools(tools: Sequence[BaseTool]) -> Runnable | None:
     """
     Return the first configured model with the rest as fallbacks, or None when
     no provider key is set.

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Globe, Phone, MessageCircle, Mail, Clock, MapPin, Search, PlusCircle, Link, Hash } from 'lucide-react'
+import { Globe, MapPin, PlusCircle, Link, Hash } from 'lucide-react'
 import { ShiphnyLogo } from '../common/ShiphnyLogo'
 import { Page, C } from '../../utils/constants'
 import { Translations, Language } from '../../translations'
@@ -94,36 +94,6 @@ export function Footer({ t, lang, onNavigate }: FooterProps) {
           <div>
             <h4 className="font-bold text-white mb-6 text-base tracking-wide">{t.footer.contactUs}</h4>
             <ul className="space-y-5">
-              <li>
-                <a href="tel:19282" className="flex items-start gap-3 text-gray-400 hover:text-white transition-colors duration-200 group">
-                  <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-red-500/20 transition-colors">
-                    <Phone className="w-4 h-4 flex-shrink-0 group-hover:text-red-400" />
-                  </div>
-                  <div className="mt-1">
-                    <span className="block text-sm font-bold">19282</span>
-                  </div>
-                </a>
-              </li>
-              <li>
-                <a href="https://wa.me/201001928200" target="_blank" rel="noreferrer" className="flex items-start gap-3 text-gray-400 hover:text-white transition-colors duration-200 group">
-                  <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-green-500/20 transition-colors">
-                    <MessageCircle className="w-4 h-4 flex-shrink-0 group-hover:text-green-400" />
-                  </div>
-                  <div className="mt-1">
-                    <span className="block text-sm font-bold">01001928200</span>
-                  </div>
-                </a>
-              </li>
-              <li>
-                <a href="mailto:support@shiphny.com" className="flex items-start gap-3 text-gray-400 hover:text-white transition-colors duration-200 group">
-                  <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
-                    <Mail className="w-4 h-4 flex-shrink-0 group-hover:text-blue-400" />
-                  </div>
-                  <div className="mt-1">
-                    <span className="block text-sm font-medium">support@shiphny.com</span>
-                  </div>
-                </a>
-              </li>
               <li className="flex items-start gap-3 text-gray-400">
                 <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
                   <MapPin className="w-4 h-4 flex-shrink-0" />

@@ -1,9 +1,7 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -17,18 +15,12 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 import os
 import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
 
-from app.db.database import Base
+from app import models  # noqa: F401  (registers every table with Base)
 from app.core.config import settings
-
-# Import all models so they are registered with Base
-import app.models.customer
-import app.models.conversation
-import app.models.knowledge_base
-import app.models.booking
-import app.models.shipment
-import app.models.invoice
+from app.db.database import Base
 
 target_metadata = Base.metadata
 config.set_main_option("sqlalchemy.url", settings.database_url_sync)

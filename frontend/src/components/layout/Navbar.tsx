@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Menu, X, Globe, ChevronDown } from 'lucide-react'
+import { Menu, X, Globe } from 'lucide-react'
 import { ShiphnyLogo } from '../common/ShiphnyLogo'
 import { Page, C } from '../../utils/constants'
 import { Translations, Language } from '../../translations'

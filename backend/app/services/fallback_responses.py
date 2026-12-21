@@ -1,19 +1,15 @@
 """
-Bilingual Fallback Responses for Shiphny Express AI Agent
-Used when Groq API key is not available
+Canned replies in Arabic and English, used when no model provider answers.
 """
 
-from typing import Dict
+import re
 
-
-FALLBACK_RESPONSES_AR: Dict[str, str] = {
+FALLBACK_RESPONSES_AR: dict[str, str] = {
     "shipping_status": """لتتبع شحنتك، يمكنك:
 
-1. الدخول على موقعنا: shiphny.com/track
-2. الاتصال بالخط الساخن: 19282
-3. واتساب: 01001928200
-
-فقط أدخل رقم الشحنة (يبدأ بـ SH-) وستحصل على كل التفاصيل.""",
+1. فتح صفحة "تتبع شحنتك" في الموقع
+2. كتابة رقم الشحنة (يبدأ بـ SH- أو SHP-)
+3. كتابة الإيميل أو رقم الهاتف المسجل على الشحنة""",
 
     "shipping_price": """أسعار الشحن لدينا:
 
@@ -24,7 +20,7 @@ FALLBACK_RESPONSES_AR: Dict[str, str] = {
 • الشحن المجاني فوق 500 ج.م (القاهرة فقط)
 • أسعار الشركات من 25 ج.م/شحنة
 
-للتفاصيل اتصل بنا: 19282""",
+للتفاصيل زوروا صفحة الخدمات في الموقع.""",
 
     "coverage_area": """نغطي جميع محافظات مصر الـ 27!
 
@@ -44,14 +40,13 @@ FALLBACK_RESPONSES_AR: Dict[str, str] = {
 • إرجاع مجاني لو العيب من المصنع
 • رسوم 15 ج.م لو رفضت الاستلام بدون سبب
 
-اتصل بنا: 19282 للمساعدة""",
+للمساعدة استخدموا صفحة الدعم الفني في الموقع.""",
 
     "complaint": """نأسف جداً لسماع ذلك. نأخذ كل شكوى بجدية تامة.
 
 لحل المشكلة بسرعة:
-1. اتصل بالخط الساخن: 19282
-2. أو واتساب: 01001928200
-3. اذكر رقم الشحنة وتفاصيل المشكلة
+1. افتح صفحة الدعم الفني في الموقع
+2. اذكر رقم الشحنة وتفاصيل المشكلة
 
 سنعمل كل شيء لحل المشكلة.""",
 
@@ -63,7 +58,7 @@ FALLBACK_RESPONSES_AR: Dict[str, str] = {
 • ربط API لمتجرك الإلكتروني
 • أسعار تبدأ من 25 ج.م/شحنة
 
-اتصل بنا: 19282 لعمل عرض خاص.""",
+التفاصيل في صفحة الخدمات في الموقع.""",
 
     "payment_inquiry": """طرق الدفع المتاحة:
 
@@ -100,20 +95,16 @@ FALLBACK_RESPONSES_AR: Dict[str, str] = {
 - أسعار الشحن - قول لي المنطقة
 - مناطق التغطية - نوصل كل مكان في مصر
 - الإرجاع والاسترداد
-- حلول الشركات
-
-أو اتصل بالخط الساخن: 19282""",
+- حلول الشركات""",
 }
 
 
-FALLBACK_RESPONSES_EN: Dict[str, str] = {
+FALLBACK_RESPONSES_EN: dict[str, str] = {
     "shipping_status": """To track your shipment, you can:
 
-1. Visit our website: shiphny.com/track
-2. Call our hotline: 19282
-3. WhatsApp: 01001928200
-
-Just enter your tracking number (starts with SH-) and you will get all the details.""",
+1. Open the "Track shipment" page on this site
+2. Enter your tracking number (starts with SH- or SHP-)
+3. Enter the email or phone number registered on the shipment""",
 
     "shipping_price": """Our shipping rates:
 
@@ -124,7 +115,7 @@ Just enter your tracking number (starts with SH-) and you will get all the detai
 • Free shipping over EGP 500 (Cairo only)
 • Business rates from EGP 25/shipment
 
-For details, call us: 19282""",
+See the Services page for details.""",
 
     "coverage_area": """We cover all 27 Egyptian governorates!
 
@@ -144,14 +135,13 @@ Wherever you need - we deliver.""",
 • Free return for manufacturer defects
 • EGP 15 fee for refusal without reason
 
-Call us: 19282 and we will help you.""",
+Use the Support page and we will help you.""",
 
     "complaint": """We are very sorry to hear that. We take every complaint seriously.
 
 To resolve this quickly:
-1. Call our hotline: 19282
-2. Or WhatsApp: 01001928200
-3. Provide your tracking number and issue details
+1. Open the Support page on this site
+2. Provide your tracking number and issue details
 
 We will do everything to fix this.""",
 
@@ -163,7 +153,7 @@ We will do everything to fix this.""",
 • API integration for your online store
 • Rates starting from EGP 25/shipment
 
-Call us: 19282 for a custom quote.""",
+See the Services page for details.""",
 
     "payment_inquiry": """Available Payment Methods:
 
@@ -200,19 +190,55 @@ How can I help you today?""",
 - Shipping Rates - tell me the area
 - Coverage - we deliver everywhere in Egypt
 - Returns and Refunds
-- Business Solutions
-
-Or call our hotline: 19282""",
+- Business Solutions""",
 }
 
 
-def get_fallback_response(message: str, language: str = "ar") -> str:
-    """Get appropriate fallback response based on message intent and language."""
-    from app.services.groq_ai import GroqAIService
+# Most specific intents first: "how much is shipping" is about the price.
+INTENT_KEYWORDS: dict[str, list[str]] = {
+    "refund_request": [
+        "استرجاع", "استرداد", "رجع", "ارجاع", "إرجاع", "مرتجع", "refund", "return", "money back",
+    ],
+    "insurance_inquiry": ["تأمين", "تامين", "تعويض", "insurance", "compensation"],
+    "complaint": [
+        "شكوى", "مشكلة", "تأخرت", "اتأخر", "تالف", "مكسور", "سيء",
+        "complain", "problem", "broken", "damaged", "terrible", "late",
+    ],
+    "business_inquiry": [
+        "شركات", "شركة", "تعاقد", "خصم", "business", "contract", "corporate", "bulk",
+    ],
+    "shipping_price": [
+        "سعر", "أسعار", "اسعار", "تكلفة", "رسوم", "بكام", "كام", "price", "cost", "how much", "rate",
+    ],
+    "payment_inquiry": ["دفع", "فودافون", "كاش", "فيزا", "تحويل", "payment", "pay", "cash", "visa"],
+    "coverage_area": [
+        "محافظة", "محافظات", "تغطية", "توصلون", "بتوصلوا", "coverage", "governorate", "deliver to",
+    ],
+    "shipping_status": [
+        "تتبع", "أتابع", "متابعة", "فين", "موعد", "شحنتي", "وصلت", "track", "where is", "status",
+    ],
+    "greeting": ["مرحبا", "اهلا", "أهلا", "السلام", "صباح", "مساء", "hello", "hi", "hey", "good"],
+}
 
-    service = GroqAIService()
-    detected_intent, _ = service._detect_intent(message)
+_ARABIC = re.compile(r"[\u0600-\u06FF]")
 
-    responses = FALLBACK_RESPONSES_AR if language == "ar" else FALLBACK_RESPONSES_EN
 
-    return responses.get(detected_intent, responses["general_inquiry"])
+def _mentions(message: str, keyword: str) -> bool:
+    if _ARABIC.search(keyword):
+        return keyword in message
+    # Whole words only, so "hi" does not match "shipping".
+    return re.search(rf"\b{re.escape(keyword)}\b", message) is not None
+
+
+def detect_intent(message: str) -> str:
+    message = message.lower()
+    for intent, keywords in INTENT_KEYWORDS.items():
+        if any(_mentions(message, keyword) for keyword in keywords):
+            return intent
+    return "general_inquiry"
+
+
+def get_fallback_response(message: str) -> str:
+    """Pick a canned reply by keyword, in the language of the message."""
+    responses = FALLBACK_RESPONSES_AR if _ARABIC.search(message) else FALLBACK_RESPONSES_EN
+    return responses[detect_intent(message)]

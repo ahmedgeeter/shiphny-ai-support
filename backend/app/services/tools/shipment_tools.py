@@ -1,14 +1,17 @@
+import logging
 import re
 
 from langchain_core.tools import tool
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
-from app.db.database import AsyncSessionLocal
-from app.models.shipment import Shipment, ShipmentStatus
-from app.models.booking import Booking, BookingStatus
-from app.models.customer import Customer
 
+from app.db.database import AsyncSessionLocal
+from app.models.booking import Booking
+from app.models.shipment import Shipment, ShipmentStatus
+from app.services.tools.errors import TOOL_ERROR
 from app.services.tools.identity import matches_owner
+
+logger = logging.getLogger(__name__)
 
 VERIFICATION_FAILED = (
     "Verification failed. The provided information does not match the owner of this shipment."
@@ -34,7 +37,7 @@ async def get_shipment_status(tracking_number: str) -> str:
     """
     tracking_number = clean_tracking_number(tracking_number)
     try:
-        async with AsyncSessionLocal()() as session:
+        async with AsyncSessionLocal() as session:
             # Check Shipment (SHP-...)
             result = await session.execute(
                 select(Shipment.id).where(Shipment.tracking_number == tracking_number)
@@ -56,8 +59,9 @@ async def get_shipment_status(tracking_number: str) -> str:
                 f"You MUST ask the user to provide the email address or full phone number on the shipment. "
                 f"Once they provide it, use the 'verify_and_get_shipment' tool to get the real details."
             )
-    except Exception as e:
-        return f"An error occurred: {str(e)}"
+    except Exception:
+        logger.exception("Tool failed")
+        return TOOL_ERROR
 
 @tool
 async def verify_and_get_shipment(tracking_number: str, verification_value: str) -> str:
@@ -75,7 +79,7 @@ async def verify_and_get_shipment(tracking_number: str, verification_value: str)
     """
     tracking_number = clean_tracking_number(tracking_number)
     try:
-        async with AsyncSessionLocal()() as session:
+        async with AsyncSessionLocal() as session:
             # Try Shipment first
             result = await session.execute(
                 select(Shipment).options(selectinload(Shipment.customer)).where(Shipment.tracking_number == tracking_number)
@@ -121,8 +125,9 @@ async def verify_and_get_shipment(tracking_number: str, verification_value: str)
                 f"- Destination: {destination}\n"
                 f"- Estimated Delivery: {est_delivery}"
             )
-    except Exception as e:
-        return f"An error occurred while verifying the shipment: {str(e)}."
+    except Exception:
+        logger.exception("Tool failed")
+        return TOOL_ERROR
 
 @tool
 async def cancel_shipment(tracking_number: str, verification_value: str) -> str:
@@ -144,7 +149,7 @@ async def cancel_shipment(tracking_number: str, verification_value: str) -> str:
     """
     tracking_number = clean_tracking_number(tracking_number)
     try:
-        async with AsyncSessionLocal()() as session:
+        async with AsyncSessionLocal() as session:
             result = await session.execute(
                 select(Shipment).options(selectinload(Shipment.customer)).where(Shipment.tracking_number == tracking_number)
             )
@@ -169,5 +174,6 @@ async def cancel_shipment(tracking_number: str, verification_value: str) -> str:
             
             return f"Success! Shipment {tracking_number} has been successfully canceled."
             
-    except Exception as e:
-        return f"An error occurred while trying to cancel the shipment: {str(e)}. Please inform the user that we are experiencing technical difficulties."
+    except Exception:
+        logger.exception("Tool failed")
+        return TOOL_ERROR

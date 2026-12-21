@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Package, Search, ChevronDown, Zap, Shield, Globe, HeartHandshake, Truck, Building2, CheckCircle2, Star, Clock } from 'lucide-react'
+import { Search, ChevronDown, Zap, Shield, Globe, HeartHandshake, Truck, Building2, CheckCircle2, Star, Clock } from 'lucide-react'
 import { Translations, Language } from '../translations'
 import { Page, C } from '../utils/constants'
 import { motion } from 'framer-motion'
@@ -10,14 +10,13 @@ interface HomePageProps {
   onNavigate: (p: Page) => void
   trackingNumber: string
   setTrackingNumber: (v: string) => void
-  onBook: (s: string) => void
   onOpenAuth: () => void
   isAuthenticated: boolean
 }
 
-export function HomePage({ t, lang, onNavigate, trackingNumber, setTrackingNumber, onBook, onOpenAuth, isAuthenticated }: HomePageProps) {
+export function HomePage({ t, lang, onNavigate, trackingNumber, setTrackingNumber, onOpenAuth, isAuthenticated }: HomePageProps) {
   const isRtl = lang === 'ar'
-  const [activeTab, setActiveTab] = useState<'individual' | 'business'>('individual')
+
 
   const containerVariants = {
     hidden: { opacity: 0 },

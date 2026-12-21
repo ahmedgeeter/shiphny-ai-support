@@ -1,6 +1,6 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -45,7 +45,8 @@ async def get_optional_current_user(
         if user_id is None:
             return None
         result = await db.execute(select(Customer).where(Customer.id == int(user_id)))
-        return result.scalars().first()
+        user = result.scalars().first()
+        return user if user and user.is_active else None
     except JWTError:
         return None
 

@@ -1,8 +1,8 @@
 backend:
   replicaCount: 2
   image:
-    repository: "322824640926.dkr.ecr.us-east-1.amazonaws.com/shippny-backend"
-    tag: "d7a052a810d20dde12ca55f78652b8048014cd46"
+    repository: "ghcr.io/ahmedgeeter/shiphny-ai-support/shippny-backend"
+    tag: "" # commit SHA built by CI, passed with --set
     pullPolicy: Always
   service:
     type: ClusterIP
@@ -20,26 +20,11 @@ backend:
     maxReplicas: 5
     targetCPUUtilizationPercentage: 80
 
-worker:
-  replicaCount: 2
-  resources:
-    requests:
-      cpu: 250m
-      memory: 512Mi
-    limits:
-      cpu: 1000m
-      memory: 1Gi
-  autoscaling:
-    enabled: true
-    minReplicas: 2
-    maxReplicas: 5
-    targetCPUUtilizationPercentage: 80
-
 frontend:
   replicaCount: 2
   image:
-    repository: "322824640926.dkr.ecr.us-east-1.amazonaws.com/shippny-frontend"
-    tag: "d7a052a810d20dde12ca55f78652b8048014cd46"
+    repository: "ghcr.io/ahmedgeeter/shiphny-ai-support/shippny-frontend"
+    tag: "" # commit SHA built by CI, passed with --set
     pullPolicy: Always
   service:
     type: ClusterIP
@@ -65,8 +50,13 @@ ingress:
           pathType: Prefix
           service: backend
 
-# Use internal postgres/redis for now as a baseline
+# Runs inside the cluster without a persistent volume: for trying the chart only.
 database:
   postgresUser: "postgres"
   postgresDb: "shippny_db"
-  postgresPassword: "secure_postgres_password"
+  postgresPassword: "" # required, pass with --set
+
+secrets:
+  secretKey: "" # required, signs login tokens
+  groqApiKey: ""
+  geminiApiKey: ""

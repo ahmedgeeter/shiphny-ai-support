@@ -39,7 +39,7 @@ One FastAPI backend serves the REST API and runs the agent:
 - **Provider fallback:** Groq, then Gemini, then OpenAI, using whichever keys are set. If all fail, the API returns a canned reply marked `"source": "fallback"`.
 - **Data layer:** Async SQLAlchemy models with Alembic migrations, on PostgreSQL in Docker Compose and SQLite by default.
 - **Conversation memory:** Kept in the backend process, separately for each user and session. It is lost on restart and is not shared between replicas.
-- **Containerized Infrastructure:** Declarative orchestration via Docker Compose for local development, with Helm charts and Terraform templates targeting Kubernetes (EKS).
+- **Containerized Infrastructure:** Declarative orchestration via Docker Compose for local development, with Helm charts and Terraform templates for Kubernetes (EKS). The live demo runs on Vercel and Render, not on EKS.
 
 ---
 
@@ -63,7 +63,6 @@ The services will spin up on:
 - **Backend API:** `http://localhost:8000/api/docs`
 - **Frontend App:** `http://localhost:3000`
 - **PostgreSQL:** `localhost:5432`
-- **Redis:** `localhost:6379`
 
 ### 3. Run the tests
 

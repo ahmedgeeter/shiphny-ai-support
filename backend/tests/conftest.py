@@ -8,10 +8,9 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tempfile.mkdtemp()}/test.db"
 for _key in ("GROQ_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"):
     os.environ.pop(_key, None)
 
+import main  # noqa: F401  (registers every model)
 import pytest
 import pytest_asyncio
-
-import main  # noqa: F401  (registers every model)
 from app.db.database import AsyncSessionLocal, Base, get_engine
 from app.models.customer import Customer, RoleEnum
 from app.models.invoice import Invoice
@@ -24,7 +23,7 @@ async def db():
     async with get_engine().begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
-    async with AsyncSessionLocal()() as session:
+    async with AsyncSessionLocal() as session:
         session.add_all(
             [
                 Customer(id=1, full_name="Mona Ali", email="mona@example.com", phone="01012345678"),

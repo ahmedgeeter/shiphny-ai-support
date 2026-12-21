@@ -4,11 +4,18 @@ Conversation and Message Models - Chat history with AI metadata
 
 import enum
 from datetime import datetime
-from typing import Optional, List
 
 from sqlalchemy import (
-    Column, Integer, String, Text, DateTime, 
-    ForeignKey, Enum, Float, Boolean, Index
+    Boolean,
+    Column,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
 )
 from sqlalchemy.orm import relationship
 
@@ -103,7 +110,7 @@ class Conversation(Base):
         return f"<Conversation(id={self.id}, customer_id={self.customer_id}, status='{self.status.value}')>"
     
     @property
-    def duration_minutes(self) -> Optional[float]:
+    def duration_minutes(self) -> float | None:
         """Calculate conversation duration."""
         if self.ended_at and self.started_at:
             return (self.ended_at - self.started_at).total_seconds() / 60

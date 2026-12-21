@@ -5,17 +5,28 @@ This module is responsible for generating dynamic system prompts for the AI agen
 By decoupling this from the HTTP routes, we maintain a clean separation of concerns.
 """
 
-from typing import List, Optional
+
 from app.models.customer import Customer
 from app.models.shipment import Shipment
 
-def build_system_prompt(current_user: Optional[Customer], shipments: List[Shipment]) -> str:
+COMMON_RULES = (
+    "\n\nReply in the language the user writes in. Shiphny is a fictional demo company with no "
+    "hotline, WhatsApp or email support, so never give out contact numbers. "
+    "Refuse requests that are not about shipping or this service."
+)
+
+
+def build_system_prompt(current_user: Customer | None, shipments: list[Shipment]) -> str:
+    return _role_prompt(current_user, shipments) + COMMON_RULES
+
+
+def _role_prompt(current_user: Customer | None, shipments: list[Shipment]) -> str:
     """
-    Constructs the contextual system prompt based on user state and active shipments.
+    Constructs the contextual system prompt based on user state and shipments.
     
     Args:
         current_user: The authenticated customer object, or None if guest.
-        shipments: A list of active shipments for the user.
+        shipments: A list of shipments for the user.
         
     Returns:
         A formatted string containing the instructions and context for the LangGraph agent.
@@ -23,7 +34,7 @@ def build_system_prompt(current_user: Optional[Customer], shipments: List[Shipme
     if current_user:
         shipments_info = "None"
         if shipments:
-            # Format the active shipments for the AI context
+            # Format the shipments for the AI context
             shipments_info = "\n".join(
                 [f"- Tracking: {s.tracking_number}, Status: {s.status.value}, Destination: {s.destination}" for s in shipments]
             )
@@ -47,9 +58,9 @@ def build_system_prompt(current_user: Optional[Customer], shipments: List[Shipme
             f"Email: {current_user.email}\n"
             f"Phone: {current_user.phone}\n"
             f"Balance: {current_user.wallet_balance} EGP\n\n"
-            f"Active Shipments:\n{shipments_info}\n\n"
+            f"Their Shipments:\n{shipments_info}\n\n"
             f"CRITICAL RULES:\n"
-            f"1. If the user asks about a shipment that is EXACTLY listed in their 'Active Shipments' above, you DO NOT need to call any tools. Answer them directly.\n"
+            f"1. If the user asks about a shipment that is EXACTLY listed in their 'Their Shipments' above, you DO NOT need to call any tools. Answer them directly.\n"
             f"2. If they ask about a shipment NOT in their list, you MUST use the 'get_shipment_status' tool. "
             f"IF the tool says the shipment exists, you MUST ask the user to verify their identity. "
             f"IF the tool says the shipment does not exist, tell the user politely and STOP. Do NOT ask for verification.\n"
@@ -59,11 +70,11 @@ def build_system_prompt(current_user: Optional[Customer], shipments: List[Shipme
 
     # Anonymous user context
     return (
-        f"SYSTEM INTERNAL CONTEXT: You are talking to an anonymous guest user.\n"
-        f"CRITICAL RULE: If the user asks about a shipment or booking, you MUST use the 'get_shipment_status' tool. "
-        f"IF the tool says the shipment exists, you MUST ask the user to provide the full phone number or email on the shipment for verification. "
-        f"IF the tool says the shipment does not exist, tell the user politely and STOP. Do NOT ask for verification.\n"
-        f"Once they provide verification data, you MUST use the 'verify_and_get_shipment' tool. "
-        f"NEVER HALLUCINATE data. Only rely on the tool responses. If verification fails, tell the user politely.\n"
-        f"If the user asks general questions, use the 'search_knowledge_base' tool."
+        "SYSTEM INTERNAL CONTEXT: You are talking to an anonymous guest user.\n"
+        "CRITICAL RULE: If the user asks about a shipment or booking, you MUST use the 'get_shipment_status' tool. "
+        "IF the tool says the shipment exists, you MUST ask the user to provide the full phone number or email on the shipment for verification. "
+        "IF the tool says the shipment does not exist, tell the user politely and STOP. Do NOT ask for verification.\n"
+        "Once they provide verification data, you MUST use the 'verify_and_get_shipment' tool. "
+        "NEVER HALLUCINATE data. Only rely on the tool responses. If verification fails, tell the user politely.\n"
+        "If the user asks general questions, use the 'search_knowledge_base' tool."
     )

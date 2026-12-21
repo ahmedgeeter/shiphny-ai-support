@@ -1,9 +1,8 @@
 import httpx
 import pytest_asyncio
-from conftest import text, tool_call
-
 from app.core.security import create_access_token
 from app.services import router
+from conftest import text, tool_call
 from main import app
 
 
@@ -87,3 +86,12 @@ async def test_memory_is_not_shared_between_users(client, monkeypatch, fake_llm)
     await client.post("/api/chat", json={**body, "message": "hi"})
     assert "my secret" in str(fake_llm.requests[1]["messages"])
     assert "my secret" not in str(fake_llm.requests[2]["messages"])
+
+
+async def test_each_turn_sends_one_system_prompt(client, monkeypatch, fake_llm):
+    _use(monkeypatch, fake_llm, "GROQ_API_KEY")
+    fake_llm.replies = [text("a"), text("b")]
+    for message in ("one", "two"):
+        await client.post("/api/chat", json={"message": message, "session_id": "s"})
+    roles = [m["role"] for m in fake_llm.requests[1]["messages"]]
+    assert roles == ["system", "user", "assistant", "user"]

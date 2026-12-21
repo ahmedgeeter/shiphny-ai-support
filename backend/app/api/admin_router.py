@@ -1,15 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy.orm import selectinload
-from typing import Any, List
-from pydantic import BaseModel
 
+from app.api.auth_router import ShipmentResponse, UserResponse
+from app.api.deps import get_current_active_admin
 from app.db.database import get_db
 from app.models.customer import Customer, CustomerTier
 from app.models.shipment import Shipment, ShipmentStatus
-from app.api.deps import get_current_active_admin
-from app.api.auth_router import UserResponse, ShipmentResponse
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -21,14 +21,14 @@ class CustomerAdminResponse(UserResponse):
     is_active: bool
 
 class CustomerUpdate(BaseModel):
-    wallet_balance: float | None = None
+    wallet_balance: float | None = Field(None, ge=0, allow_inf_nan=False)
     is_active: bool | None = None
 
 class ShipmentUpdate(BaseModel):
     status: ShipmentStatus | None = None
-    estimated_delivery: str | None = None
+    estimated_delivery: datetime | None = None
 
-@router.get("/customers", response_model=List[CustomerAdminResponse])
+@router.get("/customers", response_model=list[CustomerAdminResponse])
 async def get_all_customers(db: AsyncSession = Depends(get_db), current_admin: Customer = Depends(get_current_active_admin)):
     result = await db.execute(select(Customer).order_by(Customer.created_at.desc()))
     customers = result.scalars().all()
@@ -51,7 +51,7 @@ async def update_customer(customer_id: int, update_data: CustomerUpdate, db: Asy
     await db.refresh(customer)
     return customer
 
-@router.get("/customers/{customer_id}/shipments", response_model=List[ShipmentResponse])
+@router.get("/customers/{customer_id}/shipments", response_model=list[ShipmentResponse])
 async def get_customer_shipments(customer_id: int, db: AsyncSession = Depends(get_db), current_admin: Customer = Depends(get_current_active_admin)):
     result = await db.execute(select(Shipment).where(Shipment.customer_id == customer_id).order_by(Shipment.created_at.desc()))
     shipments = result.scalars().all()
@@ -75,11 +75,11 @@ async def update_shipment(shipment_id: int, update_data: ShipmentUpdate, db: Asy
     if update_data.status is not None:
         shipment.status = update_data.status
     if update_data.estimated_delivery is not None:
-        from datetime import datetime
-        try:
-            shipment.estimated_delivery = datetime.fromisoformat(update_data.estimated_delivery.replace('Z', '+00:00'))
-        except ValueError:
-            pass # Ignore invalid date formats for now
+        # The column stores naive UTC.
+        when = update_data.estimated_delivery
+        if when.tzinfo:
+            when = when.astimezone(timezone.utc).replace(tzinfo=None)
+        shipment.estimated_delivery = when
             
     await db.commit()
     await db.refresh(shipment)

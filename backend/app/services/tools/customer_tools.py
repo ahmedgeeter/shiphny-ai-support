@@ -1,22 +1,28 @@
+import logging
+
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
-from sqlalchemy import select, or_
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
+
 from app.db.database import AsyncSessionLocal
 from app.models.customer import Customer
 from app.models.shipment import Shipment
+from app.services.tools.errors import TOOL_ERROR
+
+logger = logging.getLogger(__name__)
 
 class SearchCustomerArgs(BaseModel):
-    query: str = Field(description="The exact name, email, or phone number of the customer to search for.")
+    query: str = Field(description="A customer name, email, phone number, or shipment tracking number.")
 
 @tool(args_schema=SearchCustomerArgs)
 async def search_customer(query: str) -> str:
     """
-    Search for a customer by their name, email, or phone number.
+    Search for a customer by name, email, phone number, or shipment tracking number.
     Use this tool when an Admin asks for information about a specific customer.
     """
     try:
-        async with AsyncSessionLocal()() as session:
+        async with AsyncSessionLocal() as session:
             # Search by name (partial match), exact email, or exact phone
             stmt = select(Customer).options(
                 selectinload(Customer.shipments)
@@ -24,7 +30,8 @@ async def search_customer(query: str) -> str:
                 or_(
                     Customer.full_name.ilike(f"%{query}%"),
                     Customer.email == query,
-                    Customer.phone == query
+                    Customer.phone == query,
+                    Customer.shipments.any(Shipment.tracking_number == query.strip().upper()),
                 )
             ).limit(5)
             
@@ -59,5 +66,6 @@ async def search_customer(query: str) -> str:
                 
             return "\n\n---\n\n".join(responses)
             
-    except Exception as e:
-        return f"An error occurred while searching for the customer: {str(e)}"
+    except Exception:
+        logger.exception("Tool failed")
+        return TOOL_ERROR

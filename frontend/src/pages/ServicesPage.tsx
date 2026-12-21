@@ -1,5 +1,5 @@
 import React from 'react'
-import { Zap, Truck, Building2, CheckCircle2, Phone } from 'lucide-react'
+import { Zap, Truck, Building2, CheckCircle2, MessageCircle } from 'lucide-react'
 import { Translations, Language } from '../translations'
 import { C } from '../utils/constants'
 import { motion } from 'framer-motion'
@@ -136,10 +136,10 @@ export function ServicesPage({ t, lang, isAuthenticated, onOpenAuth, onNavigate 
             <p className="text-gray-300 text-lg mb-8 max-w-2xl mx-auto font-medium">
               {lang === 'ar' ? 'تواصل مع فريق المبيعات للحصول على عقد مخصص بأفضل الأسعار' : 'Contact our sales team for a custom contract with the best rates'}
             </p>
-            <a href="tel:19282" className="inline-flex items-center gap-3 px-10 py-5 bg-white rounded-2xl font-bold hover:bg-gray-50 hover:scale-105 transition-all shadow-xl shadow-black/20" style={{ color: C.primary }}>
-              <Phone className="w-5 h-5" />
-              <span className="text-lg">{lang === 'ar' ? 'اتصل بنا: 19282' : 'Call Us: 19282'}</span>
-            </a>
+            <button onClick={() => onNavigate('support')} className="inline-flex items-center gap-3 px-10 py-5 bg-white rounded-2xl font-bold hover:bg-gray-50 hover:scale-105 transition-all shadow-xl shadow-black/20" style={{ color: C.primary }}>
+              <MessageCircle className="w-5 h-5" />
+              <span className="text-lg">{lang === 'ar' ? 'اسأل المساعد الذكي' : 'Ask the AI assistant'}</span>
+            </button>
           </div>
         </motion.div>
       </div>

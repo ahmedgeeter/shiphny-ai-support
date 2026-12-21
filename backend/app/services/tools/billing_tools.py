@@ -1,10 +1,16 @@
+import logging
+
 from langchain_core.tools import tool
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
+
 from app.db.database import AsyncSessionLocal
 from app.models.customer import Customer
 from app.models.invoice import InvoiceStatus
+from app.services.tools.errors import TOOL_ERROR
 from app.services.tools.identity import matches_phone
+
+logger = logging.getLogger(__name__)
 
 @tool
 async def get_billing_info(email: str, phone: str) -> str:
@@ -24,7 +30,7 @@ async def get_billing_info(email: str, phone: str) -> str:
         was not found.
     """
     try:
-        async with AsyncSessionLocal()() as session:
+        async with AsyncSessionLocal() as session:
             # Query the customer and eagerly load their invoices
             result = await session.execute(
                 select(Customer)
@@ -55,5 +61,6 @@ async def get_billing_info(email: str, phone: str) -> str:
                 
             return summary
             
-    except Exception as e:
-        return f"An error occurred while retrieving the billing information: {str(e)}. Please inform the user that we are experiencing technical difficulties."
+    except Exception:
+        logger.exception("Tool failed")
+        return TOOL_ERROR

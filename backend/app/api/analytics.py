@@ -3,20 +3,23 @@ Analytics API Endpoints - Dashboard metrics and statistics
 """
 
 from datetime import datetime, timedelta
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
-from sqlalchemy import select, func, desc
+from pydantic import BaseModel
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_active_admin
 from app.db.database import get_db
-from app.models.customer import Customer
 from app.models.conversation import Conversation, Message
+from app.models.customer import Customer
 from app.models.knowledge_base import KnowledgeBaseArticle
 
-
-router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+router = APIRouter(
+    prefix="/api/analytics",
+    tags=["analytics"],
+    dependencies=[Depends(get_current_active_admin)],
+)
 
 
 # Response Models
@@ -86,14 +89,14 @@ async def get_dashboard_stats(
     result = await db.execute(
         select(func.count()).select_from(Conversation)
         .where(Conversation.started_at >= since)
-        .where(Conversation.resolved_by_ai == True)
+        .where(Conversation.resolved_by_ai.is_(True))
     )
     resolved_count = result.scalar() or 0
     
     result = await db.execute(
         select(func.count()).select_from(Conversation)
         .where(Conversation.started_at >= since)
-        .where(Conversation.escalated_to_human == True)
+        .where(Conversation.escalated_to_human.is_(True))
     )
     escalated_count = result.scalar() or 0
     
@@ -187,7 +190,7 @@ async def get_popular_kb_articles(
     
     result = await db.execute(
         select(KnowledgeBaseArticle)
-        .where(KnowledgeBaseArticle.is_active == True)
+        .where(KnowledgeBaseArticle.is_active.is_(True))
         .order_by(desc(KnowledgeBaseArticle.usage_count))
         .limit(limit)
     )

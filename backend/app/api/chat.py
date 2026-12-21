@@ -1,31 +1,30 @@
 """
-Chat API Endpoints - Enterprise Autonomous Agent
-Handles real-time communication between customers and the AI support engine.
+Chat endpoint: runs the support agent and falls back to a canned reply.
 """
 
 import logging
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from typing import Literal, Optional
+import os
+from typing import Literal
 from uuid import uuid4
 
-from app.api.deps import get_optional_current_user
-from app.models.customer import Customer
-from app.models.shipment import Shipment
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+
+from app.api.deps import get_optional_current_user
 from app.db.database import get_db
+from app.models.customer import Customer
+from app.models.shipment import Shipment
 from app.services.prompts import build_system_prompt
 
 # Configure module logger for observability
 logger = logging.getLogger(__name__)
 
-# Graceful fallback if AI libraries aren't installed yet
+# Tracing is optional and only runs when Langfuse keys are set.
 try:
     from langfuse.callback import CallbackHandler as LangfuseHandler
-    _langfuse_available = True
 except ImportError:
-    _langfuse_available = False
     LangfuseHandler = None
 
 from app.services.agent import get_graph
@@ -36,7 +35,7 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 class ChatRequest(BaseModel):
     """Chat message request."""
-    session_id: Optional[str] = Field(None, description="Unique session ID for memory context")
+    session_id: str | None = Field(None, description="Unique session ID for memory context")
     message: str = Field(..., min_length=1, max_length=2000, description="User message")
 
 class ChatResponse(BaseModel):
@@ -67,10 +66,10 @@ async def chat(
 
     try:
         callbacks = []
-        if _langfuse_available and LangfuseHandler:
+        if LangfuseHandler and os.getenv("LANGFUSE_PUBLIC_KEY"):
             langfuse_handler = LangfuseHandler(
                 session_id=session_id,
-                user_id=current_user.email if current_user else "anonymous",
+                user_id=str(current_user.id) if current_user else "anonymous",
                 tags=["langgraph-agent"]
             )
             callbacks = [langfuse_handler]
@@ -82,20 +81,19 @@ async def chat(
         }
 
         # Build dynamic context based on user auth state and active shipments
-        messages_to_send = []
         shipments = []
         if current_user:
             result = await db.execute(select(Shipment).where(Shipment.customer_id == current_user.id))
             shipments = result.scalars().all()
             
-        system_msg = build_system_prompt(current_user, shipments)
-        messages_to_send.append(("system", system_msg))
-        messages_to_send.append(("user", request.message))
+        # The prompt goes in the config, not in the saved history, so each turn
+        # sees one up-to-date copy instead of one more per message.
+        config["configurable"]["system_prompt"] = build_system_prompt(current_user, shipments)
 
         # Invoke the LangGraph agent
         graph = get_graph(current_user.role.value if current_user else None)
         result = await graph.ainvoke(
-            {"messages": messages_to_send},
+            {"messages": [("user", request.message)]},
             config=config
         )
 
