@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     
     # Groq AI
     groq_api_key: Optional[str] = Field(default=None, description="Groq API key for LLM")
-    groq_model: str = Field(default="llama-3.1-70b-versatile", description="Groq model name")
+    groq_model: str = Field(default="openai/gpt-oss-120b", description="Groq model name")
     groq_temperature: float = Field(default=0.7, ge=0.0, le=1.0, description="Temperature for responses")
     groq_max_tokens: int = Field(default=1024, ge=1, le=8192, description="Max tokens per response")
     

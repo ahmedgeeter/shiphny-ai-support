@@ -61,7 +61,7 @@ def build_system_prompt(current_user: Optional[Customer], shipments: List[Shipme
     return (
         f"SYSTEM INTERNAL CONTEXT: You are talking to an anonymous guest user.\n"
         f"CRITICAL RULE: If the user asks about a shipment or booking, you MUST use the 'get_shipment_status' tool. "
-        f"IF the tool says the shipment exists, you MUST ask the user to provide their Name, Phone, or Email for verification. "
+        f"IF the tool says the shipment exists, you MUST ask the user to provide the full phone number or email on the shipment for verification. "
         f"IF the tool says the shipment does not exist, tell the user politely and STOP. Do NOT ask for verification.\n"
         f"Once they provide verification data, you MUST use the 'verify_and_get_shipment' tool. "
         f"NEVER HALLUCINATE data. Only rely on the tool responses. If verification fails, tell the user politely.\n"

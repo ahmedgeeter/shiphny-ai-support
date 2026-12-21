@@ -4,9 +4,9 @@ Handles real-time communication between customers and the AI support engine.
 """
 
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Literal, Optional
 from uuid import uuid4
 
 from app.api.deps import get_optional_current_user
@@ -28,12 +28,9 @@ except ImportError:
     _langfuse_available = False
     LangfuseHandler = None
 
-try:
-    from app.services.agent import compiled_graph
-    _agent_available = True
-except ImportError:
-    _agent_available = False
-    compiled_graph = None
+from app.services.agent import get_graph
+from app.services.fallback_responses import get_fallback_response
+from app.services.router import get_available_llms
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -46,6 +43,7 @@ class ChatResponse(BaseModel):
     """AI chat response."""
     session_id: str = Field(..., description="Session ID used for this conversation")
     response: str = Field(..., description="The AI agent's response")
+    source: Literal["agent", "fallback"] = Field(..., description="Whether the agent or a canned reply answered")
 
 @router.post("", response_model=ChatResponse)
 async def chat(
@@ -59,12 +57,13 @@ async def chat(
     """
     session_id = request.session_id if request.session_id else str(uuid4())
 
-    if not _agent_available or compiled_graph is None:
-        # Graceful fallback when AI libs aren't installed
-        logger.warning("AI services unavailable. Using fallback response.")
-        from app.services.fallback_responses import get_fallback_response
-        response_text = get_fallback_response(request.message)
-        return ChatResponse(session_id=session_id, response=response_text)
+    if not get_available_llms():
+        logger.warning("No LLM provider key is configured. Using a canned reply.")
+        return ChatResponse(
+            session_id=session_id,
+            response=get_fallback_response(request.message),
+            source="fallback",
+        )
 
     try:
         callbacks = []
@@ -77,7 +76,8 @@ async def chat(
             callbacks = [langfuse_handler]
 
         config = {
-            "configurable": {"thread_id": session_id},
+            # The client picks session_id, so scope memory to the signed-in user as well.
+            "configurable": {"thread_id": f"{current_user.id if current_user else 'guest'}:{session_id}"},
             "callbacks": callbacks
         }
 
@@ -93,7 +93,8 @@ async def chat(
         messages_to_send.append(("user", request.message))
 
         # Invoke the LangGraph agent
-        result = await compiled_graph.ainvoke(
+        graph = get_graph(current_user.role.value if current_user else None)
+        result = await graph.ainvoke(
             {"messages": messages_to_send},
             config=config
         )
@@ -102,13 +103,14 @@ async def chat(
 
         return ChatResponse(
             session_id=session_id,
-            response=final_message
+            response=final_message,
+            source="agent",
         )
 
-    except Exception as e:
-        # CRITICAL: Always log full stack traces for production debugging
-        logger.error(f"Chat endpoint failed for session {session_id}", exc_info=True)
-        raise HTTPException(
-            status_code=500,
-            detail="An internal error occurred while processing the chat request."
+    except Exception:
+        logger.error("Agent failed for session %s. Using a canned reply.", session_id, exc_info=True)
+        return ChatResponse(
+            session_id=session_id,
+            response=get_fallback_response(request.message),
+            source="fallback",
         )

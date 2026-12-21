@@ -1,44 +1,44 @@
-# 🚢 Shiphny — Multi-Agent Logistics & Support Platform
+# 🚢 Shiphny — AI Support Agent for a Shipping Company
 
-An enterprise-grade, asynchronous AI support and shipment intelligence platform engineered with **FastAPI**, **LangGraph**, **Redis**, and **PostgreSQL**.
+A customer support chat for a **fictional** Egyptian shipping company, built with **FastAPI**, **LangGraph** and **React**. The company, its prices and its shipments are demo data.
 
 ---
 
 ## 🏗️ Architecture Overview
 
-Shiphny demonstrates a production-oriented microservices architecture designed to decouple heavy AI workflows from synchronous customer communications:
+One FastAPI backend serves the REST API and runs the agent:
 
 ```
 ┌──────────────────┐
 │   React Client   │ (Vite / TypeScript / Tailwind)
 └─────────┬────────┘
-          │ REST / WebSockets
+          │ REST             
           ▼
 ┌──────────────────┐
-│  FastAPI Gateway │ (Auth, Rate Limiting, RBAC)
+│  FastAPI Gateway │ (Auth, RBAC)
 └────┬─────────┬───┘
      │         │
      │         ▼
      │    ┌──────────────────────────────────────────────┐
      │    │ LangGraph Agentic Workflow                   │
      │    │ - Cyclic State Machine                       │
-     │    │ - Deterministic Tool-Calling Guardrails      │
-     │    │ - Multi-Provider Fallback (Groq ➔ Gemini)    │
+     │    │ - Tools chosen by user role                  │
+     │    │ - Multi-Provider Fallback                    │
      │    └──────────────────────────────────────────────┘
      ▼
-┌──────────────┐      ┌──────────────┐
-│  PostgreSQL  │      │ Redis Cache  │
-│  (Ledger/DB) │      │  & Sessions  │
-└──────────────┘      └──────────────┘
+┌──────────────┐
+│  PostgreSQL  │
+└──────────────┘
 ```
 
 ---
 
 ## ⚡ Core Engineering Highlights
 
-- **Deterministic Agent Execution:** Built on LangGraph state machines, restricting LLMs to authenticated tool boundaries (`get_shipment_status`, `verify_customer`, `cancel_shipment`) to eliminate hallucination vectors.
-- **Automated LLM Resilience:** Provider fallback pipeline chaining Groq Llama-3.3-70B to Gemini 1.5 Flash via LangChain `with_fallbacks`, guaranteeing uptime during provider throttling.
-- **Relational Integrity:** PostgreSQL schema managed via Alembic migrations, supporting atomic transaction consistency for booking operations and customer records.
+- **Tool boundaries by role:** The agent answers shipment questions through tools. Reading or cancelling a shipment needs the owner's email or full phone number, billing needs both, and only admins get the customer search tool. These checks run in Python, not in the prompt.
+- **Provider fallback:** Groq, then Gemini, then OpenAI, using whichever keys are set. If all fail, the API returns a canned reply marked `"source": "fallback"`.
+- **Data layer:** Async SQLAlchemy models with Alembic migrations, on PostgreSQL in Docker Compose and SQLite by default.
+- **Conversation memory:** Kept in the backend process, separately for each user and session. It is lost on restart and is not shared between replicas.
 - **Containerized Infrastructure:** Declarative orchestration via Docker Compose for local development, with Helm charts and Terraform templates targeting Kubernetes (EKS).
 
 ---
@@ -64,3 +64,13 @@ The services will spin up on:
 - **Frontend App:** `http://localhost:3000`
 - **PostgreSQL:** `localhost:5432`
 - **Redis:** `localhost:6379`
+
+### 3. Run the tests
+
+```bash
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+```
+
+The tests use a temporary SQLite database and a local fake model server, so they need no API keys.

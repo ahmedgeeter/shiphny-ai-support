@@ -1,6 +1,4 @@
-# Python is pinned to 3.12.3: on 3.12.4+ the pinned pydantic 2.6.3 (pydantic.v1,
-# used by langsmith via langfuse) crashes at import with
-# "ForwardRef._evaluate() missing ... 'recursive_guard'".
+# CI runs the tests on Python 3.12, so the image stays on the same line.
 # Stage 1: Build dependencies
 FROM python:3.12.3-slim AS builder
 

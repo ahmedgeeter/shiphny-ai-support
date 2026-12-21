@@ -2,7 +2,7 @@
 fastapi==0.110.0
 uvicorn[standard]==0.27.1
 python-dotenv==1.0.1
-pydantic==2.6.3
+pydantic==2.10.6
 pydantic-settings==2.2.1
 email-validator==2.1.1
 
@@ -16,13 +16,11 @@ psycopg2-binary==2.9.9
 
 # AI
 httpx==0.25.2
-langchain==0.1.11
-langchain-core==0.1.29
-langgraph==0.0.26
-langfuse==2.15.1
-langchain-groq==0.0.1
-langchain-openai==0.0.8
-langchain-google-genai==0.0.11
+langchain==0.3.27
+langchain-core==0.3.76
+langgraph==0.2.76
+langfuse==2.60.10
+langchain-openai==0.2.14
 
 # Utilities
 aiofiles==23.2.1

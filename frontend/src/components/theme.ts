@@ -32,15 +32,3 @@ export const theme = {
     arabic: 'Noto Sans Arabic, Inter, sans-serif',
   },
 } as const;
-
-// Company info
-export const company = {
-  name: 'FastShip Egypt',
-  arabicName: 'فاست شيب مصر',
-  tagline: 'خدمة توصيل سريعة وموثوقة لجميع أنحاء الجمهورية',
-  founded: 2019,
-  employees: '500+',
-  customers: '50,000+',
-  deliveries: '1M+',
-  coverage: '27 محافظة',
-};

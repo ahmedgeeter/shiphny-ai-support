@@ -41,8 +41,6 @@ KNOWLEDGE_BASE_AR = """
 
 ■ نبذة عن الشركة:
 - تأسست عام 2019
-- 500+ موظف، 200+ سيارة توصيل، 15 مركز فرز
-- تخدم أكثر من 1 مليون عميل
 - تغطي جميع محافظات مصر الـ 27
 - متاحة 24/7 بدون انقطاع
 
@@ -202,8 +200,7 @@ KNOWLEDGE_BASE_EN = """
 - HQ: Cairo, Egypt
 
 ■ About Shiphny:
-- Founded 2019 | 500+ staff | 200+ delivery vehicles | 15 sorting centers
-- Serves 1M+ customers across all 27 Egyptian governorates | Available 24/7
+- Founded 2019 | Covers all 27 Egyptian governorates | Available 24/7
 
 ══════════════════════════════════════════
    Shipping Prices (Standard / Express EGP)
@@ -342,7 +339,7 @@ class GroqAIService:
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("GROQ_API_KEY")
-        self.model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+        self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
         self.temperature = float(os.getenv("GROQ_TEMPERATURE", "0.7"))
         self.max_tokens = int(os.getenv("GROQ_MAX_TOKENS", "800"))
 
