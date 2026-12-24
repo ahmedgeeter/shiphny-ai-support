@@ -22,6 +22,7 @@ from app.api.admin_router import router as admin_router
 from app.api.auth_router import router as auth_router
 from app.api.tracking import router as tracking_router
 from app.core.config import settings
+from app.db.admin_account import secure_admin_account
 from app.db.database import close_db, init_db
 from app.db.kb_articles import seed_knowledge_base
 
@@ -52,6 +53,8 @@ async def startup_event():
         added = await seed_knowledge_base()
         if added:
             logger.info("Added %d knowledge base articles", added)
+        if await secure_admin_account():
+            logger.warning("The admin password was replaced")
         logger.info(f"Successfully started {settings.app_name} v{settings.app_version}")
     except Exception:
         logger.critical("Failed to initialize database during startup", exc_info=True)
