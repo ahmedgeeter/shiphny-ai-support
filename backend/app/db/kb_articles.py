@@ -1,20 +1,12 @@
-"""
-Seed Knowledge Base with bilingual articles for Shiphny Express
-Run: python seed_knowledge_base.py
-"""
+"""Demo knowledge base articles (Arabic and English) for the fictional company."""
 
-import asyncio
-import sys
-import os
-
-# Add parent dir to path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from app.db.database import AsyncSessionLocal, Base, get_engine
-from app.models.knowledge_base import KnowledgeBaseArticle, ArticleCategory, ArticleLanguage
-from sqlalchemy.ext.asyncio import AsyncSession
+from app.db.database import AsyncSessionLocal
+from app.models.knowledge_base import (
+    ArticleCategory,
+    ArticleLanguage,
+    KnowledgeBaseArticle,
+)
 from sqlalchemy import select
-
 
 ARTICLES = [
     # ─── ARABIC ARTICLES ───
@@ -22,9 +14,8 @@ ARTICLES = [
         "title": "كيفية تتبع شحنتك",
         "content": """لتتبع شحنتك في شحني، يمكنك استخدام إحدى الطرق التالية:
 
-1. عبر الموقع: ادخل على shiphny.com/track وأدخل رقم الشحنة
-2. عبر الخط الساخن: اتصل على 19282 واعطيهم رقم الشحنة
-3. عبر واتساب: أرسل رقم الشحنة على 01001928200
+1. صفحة "تتبع شحنتك" في الموقع: أدخل رقم الشحنة والإيميل أو رقم الهاتف المسجل عليها
+2. المساعد الذكي: اكتب رقم الشحنة في المحادثة
 
 رقم الشحنة يبدأ بـ SH- متبوع بـ 8 أرقام (مثال: SH-12345678)
 
@@ -34,7 +25,7 @@ ARTICLES = [
 - وصولها لمركز الفرز
 - خروجها للتوصيل
 - التسليم النهائي""",
-        "summary": "تتبع الشحنة عبر الموقع أو الخط الساخن 19282 أو واتساب باستخدام رقم الشحنة SH-",
+        "summary": "تتبع الشحنة عبر الموقع أو المساعد الذكي باستخدام رقم الشحنة SH-",
         "category": ArticleCategory.SHIPPING,
         "language": ArticleLanguage.ARABIC,
         "keywords": "تتبع,متابعة,شحنة,رقم,tracking,SH-",
@@ -149,7 +140,7 @@ ARTICLES = [
 - عقد شهري أو سنوي
 - لا يوجد حد أدنى لعدد الشحنات
 
-للتفاصيل: اتصل 19282""",
+التفاصيل في صفحة الخدمات في الموقع.""",
         "summary": "خصومات حتى 40% وأسعار من 25 ج.م/شحنة للشركات",
         "category": ArticleCategory.PROMOTIONS,
         "language": ArticleLanguage.ARABIC,
@@ -161,9 +152,8 @@ ARTICLES = [
         "title": "How to Track Your Shipment",
         "content": """To track your Shiphny shipment, you can use any of these methods:
 
-1. Via Website: Go to shiphny.com/track and enter your tracking number
-2. Via Hotline: Call 19282 and provide your tracking number
-3. Via WhatsApp: Send your tracking number to 01001928200
+1. The "Track shipment" page: enter the tracking number and the email or phone number registered on it
+2. The AI assistant: write the tracking number in the chat
 
 Your tracking number starts with SH- followed by 8 digits (e.g., SH-12345678)
 
@@ -173,7 +163,7 @@ You'll receive automatic SMS updates at each stage:
 - At Sorting Center
 - Out for Delivery
 - Delivered""",
-        "summary": "Track shipments via website, hotline 19282, or WhatsApp using SH- tracking number",
+        "summary": "Track shipments on the website or in the chat using SH- tracking number",
         "category": ArticleCategory.SHIPPING,
         "language": ArticleLanguage.ENGLISH,
         "keywords": "track,tracking,shipment,number,SH-,status,where",
@@ -288,7 +278,7 @@ Pricing:
 - Monthly or annual contracts
 - No minimum shipment requirement
 
-For details: Call 19282""",
+See the Services page for details.""",
         "summary": "Up to 40% discount, rates from EGP 25/shipment for businesses",
         "category": ArticleCategory.PROMOTIONS,
         "language": ArticleLanguage.ENGLISH,
@@ -297,33 +287,11 @@ For details: Call 19282""",
 ]
 
 
-async def seed():
-    """Seed the knowledge base with articles."""
-    engine = get_engine()
-
-    # Create tables
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
+async def seed_knowledge_base() -> int:
+    """Insert the articles when the table is empty. Returns how many were added."""
     async with AsyncSessionLocal() as session:
-        # Check if already seeded
-        result = await session.execute(
-            select(KnowledgeBaseArticle).limit(1)
-        )
-        if result.scalar_one_or_none():
-            print("️  Knowledge base already has articles. Clearing and re-seeding...")
-            from sqlalchemy import delete
-            await session.execute(delete(KnowledgeBaseArticle))
-            await session.commit()
-
-        # Insert articles
-        for article_data in ARTICLES:
-            article = KnowledgeBaseArticle(**article_data)
-            session.add(article)
-
+        if (await session.execute(select(KnowledgeBaseArticle.id).limit(1))).first():
+            return 0
+        session.add_all(KnowledgeBaseArticle(**article) for article in ARTICLES)
         await session.commit()
-        print(f" Seeded {len(ARTICLES)} knowledge base articles ({sum(1 for a in ARTICLES if a['language'] == ArticleLanguage.ARABIC)} AR + {sum(1 for a in ARTICLES if a['language'] == ArticleLanguage.ENGLISH)} EN)")
-
-
-if __name__ == "__main__":
-    asyncio.run(seed())
+        return len(ARTICLES)

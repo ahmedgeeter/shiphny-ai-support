@@ -21,6 +21,7 @@ export function AuthPanel({ isOpen, onClose, t, lang, onToast, onLoginSuccess }:
   const [isLoading, setIsLoading] = useState(false)
 
   const isRtl = lang === 'ar'
+  const genericError = lang === 'ar' ? 'حدث خطأ. الرجاء المحاولة مرة أخرى.' : 'An error occurred. Please try again.'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,26 +50,34 @@ export function AuthPanel({ isOpen, onClose, t, lang, onToast, onLoginSuccess }:
           onClose()
           if (onLoginSuccess) onLoginSuccess(data.role)
         } else {
-          const errData = await res.json().catch(() => ({}))
-          const msg = errData.detail || 'Login failed'
-          throw new Error(msg)
+          onToast({
+            message: res.status === 400
+              ? (lang === 'ar' ? 'الإيميل أو كلمة المرور غير صحيحة.' : 'Incorrect email or password.')
+              : genericError,
+            type: 'error',
+          })
         }
       } else {
         const res = await fetch(`${API_BASE}/api/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, full_name: fullName, role: 'customer' })
+          body: JSON.stringify({ email, password, full_name: fullName })
         })
         
         if (res.ok) {
           onToast({ message: lang === 'ar' ? 'تم إنشاء الحساب بنجاح! الرجاء تسجيل الدخول.' : 'Account created successfully! Please log in.', type: 'success' })
           setIsLogin(true)
         } else {
-          throw new Error('Registration failed')
+          onToast({
+            message: res.status === 400
+              ? (lang === 'ar' ? 'هذا الإيميل مسجل بالفعل.' : 'This email is already registered.')
+              : genericError,
+            type: 'error',
+          })
         }
       }
-    } catch (err) {
-      onToast({ message: lang === 'ar' ? 'حدث خطأ. الرجاء المحاولة مرة أخرى.' : 'An error occurred. Please try again.', type: 'error' })
+    } catch {
+      onToast({ message: genericError, type: 'error' })
     } finally {
       setIsLoading(false)
     }
@@ -170,6 +179,9 @@ export function AuthPanel({ isOpen, onClose, t, lang, onToast, onLoginSuccess }:
                     <input
                       type="password"
                       required
+                      minLength={isLogin ? undefined : 8}
+                      maxLength={72}
+                      autoComplete={isLogin ? 'current-password' : 'new-password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className={`block w-full rounded-xl border-gray-300 bg-gray-50 py-3 ${isRtl ? 'pr-10 pl-3' : 'pl-10 pr-3'} text-gray-900 focus:border-red-500 focus:ring-red-500 sm:text-sm`}

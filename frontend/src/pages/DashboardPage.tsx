@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Package, Wallet, ShoppingBag, Truck, MapPin, Calendar, Clock, AlertCircle } from 'lucide-react'
-import { Translations, Language } from '../translations'
-import { API_BASE, C } from '../utils/constants'
+import { Package, Wallet, ShoppingBag, Truck, MapPin, Calendar, AlertCircle } from 'lucide-react'
+import { Language } from '../translations'
+import { API_BASE } from '../utils/constants'
 
 interface DashboardPageProps {
-  t: Translations
   lang: Language
+  onSessionExpired: () => void
 }
 
 interface UserData {
@@ -31,13 +31,21 @@ interface DashboardData {
   shipments: ShipmentData[]
 }
 
-export function DashboardPage({ t, lang }: DashboardPageProps) {
+const STATUS_LABELS: Record<string, Record<Language, string>> = {
+  Pending: { ar: 'قيد الانتظار', en: 'Pending' },
+  In_Transit: { ar: 'في الطريق', en: 'In transit' },
+  Delivered: { ar: 'تم التوصيل', en: 'Delivered' },
+  Canceled: { ar: 'ملغية', en: 'Canceled' },
+}
+
+export function DashboardPage({ lang, onSessionExpired }: DashboardPageProps) {
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newDestination, setNewDestination] = useState('')
   const [isCreating, setIsCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const isRtl = lang === 'ar'
 
   const fetchData = async () => {
@@ -53,12 +61,13 @@ export function DashboardPage({ t, lang }: DashboardPageProps) {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       
-      if (!res.ok) throw new Error('Failed to fetch dashboard data')
+      if (res.status === 401) return onSessionExpired()
+      if (!res.ok) throw new Error()
       
       const json = await res.json()
       setData(json)
-    } catch (err: any) {
-      setError(err.message)
+    } catch {
+      setError(lang === 'ar' ? 'تعذر تحميل حسابك. حاول مرة أخرى بعد قليل.' : 'Could not load your account. Please try again shortly.')
     } finally {
       setLoading(false)
     }
@@ -71,6 +80,7 @@ export function DashboardPage({ t, lang }: DashboardPageProps) {
   const handleCreateShipment = async () => {
     if (!newDestination.trim()) return
     setIsCreating(true)
+    setCreateError(null)
     try {
       const token = localStorage.getItem('token')
       const res = await fetch(`${API_BASE}/api/auth/me/shipments`, {
@@ -81,13 +91,18 @@ export function DashboardPage({ t, lang }: DashboardPageProps) {
         },
         body: JSON.stringify({ destination: newDestination })
       })
-      if (!res.ok) throw new Error('Failed to create shipment')
+      if (res.status === 401) return onSessionExpired()
+      if (res.status === 402) {
+        setCreateError(lang === 'ar' ? 'رصيدك لا يكفي لإنشاء شحنة (150 ج.م).' : 'Your balance is too low to create a shipment (EGP 150).')
+        return
+      }
+      if (!res.ok) throw new Error()
       
       setShowCreateModal(false)
       setNewDestination('')
       await fetchData() // Refresh dashboard data to show new shipment
-    } catch (err) {
-      alert(lang === 'ar' ? 'حدث خطأ أثناء إنشاء الشحنة' : 'Error creating shipment')
+    } catch {
+      setCreateError(lang === 'ar' ? 'حدث خطأ أثناء إنشاء الشحنة' : 'Error creating shipment')
     } finally {
       setIsCreating(false)
     }
@@ -244,7 +259,7 @@ export function DashboardPage({ t, lang }: DashboardPageProps) {
                             <span className="text-sm font-medium">{lang === 'ar' ? 'موعد التوصيل' : 'Est. Delivery'}</span>
                           </div>
                           <p className="font-semibold text-gray-900">
-                            {shipment.estimated_delivery ? new Date(shipment.estimated_delivery).toLocaleDateString() : (lang === 'ar' ? 'غير محدد' : 'TBD')}
+                            {shipment.estimated_delivery ? new Date(shipment.estimated_delivery).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB') : (lang === 'ar' ? 'غير محدد' : 'TBD')}
                           </p>
                         </div>
                         
@@ -255,7 +270,7 @@ export function DashboardPage({ t, lang }: DashboardPageProps) {
                             shipment.status === 'Canceled' ? 'bg-gray-100 text-gray-600' :
                             'bg-yellow-50 text-yellow-600'
                           }`}>
-                            {shipment.status.replace('_', ' ')}
+                            {STATUS_LABELS[shipment.status]?.[lang] ?? shipment.status}
                           </span>
                         </div>
                       </div>
@@ -294,6 +309,8 @@ export function DashboardPage({ t, lang }: DashboardPageProps) {
                 />
               </div>
             </div>
+
+            {createError && <p role="alert" className="mb-4 text-sm font-medium text-red-600">{createError}</p>}
 
             <div className="flex gap-4">
               <button 

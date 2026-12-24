@@ -1,8 +1,14 @@
+import logging
+
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
-from sqlalchemy import select, or_
+from sqlalchemy import or_, select
+
 from app.db.database import AsyncSessionLocal
 from app.models.knowledge_base import KnowledgeBaseArticle
+from app.services.tools.errors import TOOL_ERROR
+
+logger = logging.getLogger(__name__)
 
 class SearchKBArgs(BaseModel):
     query: str = Field(description="The search query or keywords to look for in the knowledge base.")
@@ -15,7 +21,7 @@ async def search_knowledge_base(query: str) -> str:
     such as shipping rates, return policy, forbidden items, or contact info.
     """
     try:
-        async with AsyncSessionLocal()() as session:
+        async with AsyncSessionLocal() as session:
             # We will split the query into words and search for any of them in title or content
             words = [w.strip() for w in query.split() if len(w.strip()) > 2]
             if not words:
@@ -28,7 +34,7 @@ async def search_knowledge_base(query: str) -> str:
                 conditions.append(KnowledgeBaseArticle.keywords.ilike(f"%{word}%"))
                 
             stmt = select(KnowledgeBaseArticle).where(
-                KnowledgeBaseArticle.is_active == True,
+                KnowledgeBaseArticle.is_active.is_(True),
                 or_(*conditions)
             ).limit(3)
             
@@ -49,5 +55,6 @@ async def search_knowledge_base(query: str) -> str:
                 
             return "Knowledge Base Results:\n\n" + "\n\n---\n\n".join(responses)
             
-    except Exception as e:
-        return f"An error occurred while searching the knowledge base: {str(e)}"
+    except Exception:
+        logger.exception("Tool failed")
+        return TOOL_ERROR

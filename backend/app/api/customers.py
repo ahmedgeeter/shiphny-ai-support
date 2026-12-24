@@ -2,17 +2,15 @@
 Customers API Endpoints - Customer management
 """
 
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select, desc
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.database import get_db
-from app.models.customer import Customer, CustomerTier
 from app.api.deps import get_current_active_admin
-
+from app.db.database import get_db
+from app.models.customer import Customer
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
@@ -22,7 +20,7 @@ class CustomerResponse(BaseModel):
     id: int
     full_name: str
     email: str
-    phone: Optional[str]
+    phone: str | None
     tier: str
     total_orders: int
     total_spent_egp: float
@@ -33,8 +31,8 @@ class CustomerResponse(BaseModel):
 
 @router.get("")
 async def list_customers(
-    tier: Optional[str] = None,
-    search: Optional[str] = None,
+    tier: str | None = None,
+    search: str | None = None,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),

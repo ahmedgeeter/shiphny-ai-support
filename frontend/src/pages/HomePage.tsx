@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Package, Search, ChevronDown, Zap, Shield, Globe, HeartHandshake, Truck, Building2, CheckCircle2, Star, Clock } from 'lucide-react'
+import { Search, ChevronDown, Zap, Shield, Globe, HeartHandshake, Truck, Building2, CheckCircle2, Star, Clock } from 'lucide-react'
 import { Translations, Language } from '../translations'
 import { Page, C } from '../utils/constants'
 import { motion } from 'framer-motion'
@@ -10,14 +10,13 @@ interface HomePageProps {
   onNavigate: (p: Page) => void
   trackingNumber: string
   setTrackingNumber: (v: string) => void
-  onBook: (s: string) => void
   onOpenAuth: () => void
   isAuthenticated: boolean
 }
 
-export function HomePage({ t, lang, onNavigate, trackingNumber, setTrackingNumber, onBook, onOpenAuth, isAuthenticated }: HomePageProps) {
+export function HomePage({ t, lang, onNavigate, trackingNumber, setTrackingNumber, onOpenAuth, isAuthenticated }: HomePageProps) {
   const isRtl = lang === 'ar'
-  const [activeTab, setActiveTab] = useState<'individual' | 'business'>('individual')
+
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -103,9 +102,8 @@ export function HomePage({ t, lang, onNavigate, trackingNumber, setTrackingNumbe
               {/* Stats Row */}
               <motion.div variants={itemVariants} className="flex flex-wrap gap-8 mt-12 justify-center lg:justify-start">
                 {[
-                  { v: t.home.stats.shipments.value, l: t.home.stats.shipments.label },
                   { v: t.home.stats.governorates.value, l: t.home.stats.governorates.label },
-                  { v: t.home.stats.satisfaction.value, l: t.home.stats.satisfaction.label },
+                  { v: t.home.stats.support.value, l: t.home.stats.support.label },
                 ].map((s, i) => (
                   <div key={i} className="text-center">
                     <div className="text-3xl font-extrabold text-white mb-1 tracking-tight">{s.v}</div>
@@ -147,8 +145,8 @@ export function HomePage({ t, lang, onNavigate, trackingNumber, setTrackingNumbe
                     <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center mb-3">
                       <Star className="w-5 h-5 text-white fill-white" />
                     </div>
-                    <p className="font-bold text-white text-lg">99.8%</p>
-                    <p className="text-sm text-white/90">{t.home.stats.satisfaction.label}</p>
+                    <p className="font-bold text-white text-lg">{t.home.stats.support.value}</p>
+                    <p className="text-sm text-white/90">{t.home.stats.support.label}</p>
                   </div>
                 </motion.div>
               </div>

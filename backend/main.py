@@ -6,34 +6,31 @@ We keep this file minimal. All business logic is delegated to the `app.api` and 
 """
 
 from dotenv import load_dotenv
+
 # Load environment variables before any settings are initialized
 load_dotenv(override=True)
 
-import uvicorn
 import logging
+
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import models  # noqa: F401  (registers every table before create_all)
+from app.api import analytics_router, bookings_router, chat_router, customers_router
+from app.api.admin_router import router as admin_router
+from app.api.auth_router import router as auth_router
+from app.api.tracking import router as tracking_router
 from app.core.config import settings
-from app.db.database import init_db, close_db
-from app.api import chat_router, analytics_router, customers_router, bookings_router
-from app.api.chat_debug import router as debug_router
-
-# We import all models here to ensure SQLAlchemy's Base.metadata registers them 
-# before calling create_all() during database initialization.
-import app.models.customer       # noqa: F401
-import app.models.conversation   # noqa: F401
-import app.models.knowledge_base # noqa: F401
-import app.models.booking        # noqa: F401
-import app.models.shipment       # noqa: F401
-import app.models.invoice        # noqa: F401
+from app.db.database import close_db, init_db
+from app.db.kb_articles import seed_knowledge_base
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Shiphny Enterprise API - Handles logistics operations and AI support.",
+    description="Demo shipping API with an AI support agent. The company is fictional.",
     docs_url="/api/docs",
     redoc_url="/api/redoc",
 )
@@ -42,7 +39,6 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -52,10 +48,14 @@ async def startup_event():
     """Execute startup routines like database connection pools."""
     try:
         await init_db()
+        # The agent answers general questions from these articles only.
+        added = await seed_knowledge_base()
+        if added:
+            logger.info("Added %d knowledge base articles", added)
         logger.info(f"Successfully started {settings.app_name} v{settings.app_version}")
-    except Exception as e:
+    except Exception:
         logger.critical("Failed to initialize database during startup", exc_info=True)
-        raise e
+        raise
 
 @app.on_event("shutdown")
 async def shutdown_event():
@@ -83,19 +83,13 @@ async def get_config():
     }
 
 # Register all modular API routers
-from app.api.auth_router import router as auth_router
-from app.api.admin_router import router as admin_router
-
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(chat_router)
 app.include_router(analytics_router)
 app.include_router(customers_router)
 app.include_router(bookings_router)
-# Debug routes call the LLM providers and show API key prefixes, so they are
-# only mounted when DEBUG=true (never on the public deployment).
-if settings.debug:
-    app.include_router(debug_router)
+app.include_router(tracking_router)
 
 if __name__ == "__main__":
     uvicorn.run(

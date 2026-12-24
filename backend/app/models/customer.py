@@ -4,7 +4,8 @@ Customer Model - Enterprise Customer Profile
 
 import enum
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, DateTime, Enum, Boolean
+
+from sqlalchemy import Boolean, Column, DateTime, Enum, Float, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.db.database import Base

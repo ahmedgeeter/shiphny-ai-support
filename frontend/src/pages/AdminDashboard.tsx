@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Users, Wallet, Package, AlertCircle, Edit2, ShieldBan, ShieldCheck, X } from 'lucide-react'
-import { Translations, Language } from '../translations'
-import { API_BASE, C } from '../utils/constants'
+import { Language } from '../translations'
+import { API_BASE } from '../utils/constants'
 
 interface AdminDashboardProps {
-  t: Translations
   lang: Language
+  onSessionExpired: () => void
 }
 
 interface CustomerData {
@@ -29,7 +29,7 @@ interface ShipmentData {
   estimated_delivery: string | null
 }
 
-export function AdminDashboard({ t, lang }: AdminDashboardProps) {
+export function AdminDashboard({ lang, onSessionExpired }: AdminDashboardProps) {
   const [customers, setCustomers] = useState<CustomerData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -51,6 +51,7 @@ export function AdminDashboard({ t, lang }: AdminDashboardProps) {
       const res = await fetch(`${API_BASE}/api/admin/customers`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
+      if (res.status === 401) return onSessionExpired()
       if (!res.ok) throw new Error('Failed to fetch customers or unauthorized')
       const data = await res.json()
       setCustomers(data)
@@ -84,7 +85,8 @@ export function AdminDashboard({ t, lang }: AdminDashboardProps) {
   }
 
   const handleUpdateBalance = async () => {
-    if (!selectedCustomer) return
+    const balance = parseFloat(newBalance)
+    if (!selectedCustomer || !Number.isFinite(balance) || balance < 0) return
     try {
       const token = localStorage.getItem('token')
       const res = await fetch(`${API_BASE}/api/admin/customers/${selectedCustomer.id}`, {
@@ -93,7 +95,7 @@ export function AdminDashboard({ t, lang }: AdminDashboardProps) {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ wallet_balance: parseFloat(newBalance) })
+        body: JSON.stringify({ wallet_balance: balance })
       })
       if (!res.ok) throw new Error('Failed to update balance')
       setShowBalanceModal(false)
@@ -106,6 +108,7 @@ export function AdminDashboard({ t, lang }: AdminDashboardProps) {
   const openShipments = async (customer: CustomerData) => {
     setSelectedCustomer(customer)
     setShowShipmentsModal(true)
+    setCustomerShipments([]) // do not show the previous customer's while loading
     setLoadingShipments(true)
     try {
       const token = localStorage.getItem('token')
@@ -220,7 +223,7 @@ export function AdminDashboard({ t, lang }: AdminDashboardProps) {
             <h2 className="text-xl font-bold text-gray-900">{lang === 'ar' ? 'قائمة العملاء' : 'Customers List'}</h2>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-right" dir={isRtl ? 'rtl' : 'ltr'}>
+            <table className="w-full text-start" dir={isRtl ? 'rtl' : 'ltr'}>
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr>
                   <th className="px-6 py-4 text-sm font-semibold text-gray-500">{lang === 'ar' ? 'الاسم' : 'Name'}</th>

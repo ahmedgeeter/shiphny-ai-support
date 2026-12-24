@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Phone, MessageCircle, Mail, MapPin, Clock, Send, Loader2 } from 'lucide-react'
+import { Phone, MessageCircle, Mail, MapPin, Clock, Send } from 'lucide-react'
 import { Translations, Language } from '../translations'
 import { C } from '../utils/constants'
 import { motion } from 'framer-motion'
@@ -13,27 +13,22 @@ interface ContactPageProps {
 export function ContactPage({ t, lang, onToast }: ContactPageProps) {
   const isRtl = lang === 'ar'
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' })
-  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name || !form.phone || !form.message) {
       onToast({ message: lang === 'ar' ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill all required fields', type: 'error' })
       return
     }
-    setSubmitting(true)
-    await new Promise(r => setTimeout(r, 1200))
-    setSubmitting(false)
-    setForm({ name: '', email: '', phone: '', message: '' })
-    onToast({ message: lang === 'ar' ? 'تم إرسال رسالتك بنجاح! سنتواصل معك قريباً.' : 'Your message sent successfully! We\'ll contact you soon.', type: 'success' })
+    onToast({ message: lang === 'ar' ? 'هذا موقع تجريبي لشركة خيالية، لذلك لا تُرسل الرسالة لأحد. جرّب المساعد الذكي.' : 'This is a demo for a fictional company, so the message is not sent to anyone. Try the AI assistant instead.', type: 'success' })
   }
 
   const contactItems = [
-    { icon: Phone, label: t.contact.hotline, value: '19282', href: 'tel:19282', color: 'text-blue-500', bg: 'bg-blue-50' },
-    { icon: MessageCircle, label: 'WhatsApp', value: '01001928200', href: 'https://wa.me/201001928200', color: 'text-green-500', bg: 'bg-green-50' },
-    { icon: Mail, label: t.contact.hotline === 'الخط الساخن' ? 'البريد الإلكتروني' : 'Email', value: 'support@shiphny.com', href: 'mailto:support@shiphny.com', color: 'text-purple-500', bg: 'bg-purple-50' },
-    { icon: MapPin, label: t.contact.address, value: lang === 'ar' ? '١٢٣ شارع التحرير، القاهرة' : '123 Tahrir St, Cairo', href: '#', color: 'text-red-500', bg: 'bg-red-50' },
-    { icon: Clock, label: t.contact.workHours, value: '24/7', href: '#', color: 'text-orange-500', bg: 'bg-orange-50' },
+    { icon: Phone, label: t.contact.hotline, value: '00000', color: 'text-blue-500', bg: 'bg-blue-50' },
+    { icon: MessageCircle, label: 'WhatsApp', value: '0000 000 0000', color: 'text-green-500', bg: 'bg-green-50' },
+    { icon: Mail, label: t.contact.hotline === 'الخط الساخن' ? 'البريد الإلكتروني' : 'Email', value: 'support@example.com', color: 'text-purple-500', bg: 'bg-purple-50' },
+    { icon: MapPin, label: t.contact.address, value: lang === 'ar' ? '١٢٣ شارع التحرير، القاهرة' : '123 Tahrir St, Cairo', color: 'text-red-500', bg: 'bg-red-50' },
+    { icon: Clock, label: t.contact.workHours, value: '24/7', color: 'text-orange-500', bg: 'bg-orange-50' },
   ]
 
   return (
@@ -65,8 +60,7 @@ export function ContactPage({ t, lang, onToast }: ContactPageProps) {
                 {contactItems.map((item, i) => {
                   const Icon = item.icon
                   return (
-                    <a key={i} href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer"
-                      className="flex items-center gap-4 group">
+                    <div key={i} className="flex items-center gap-4 group">
                       <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 duration-300 ${item.bg}`}>
                         <Icon className={`w-6 h-6 ${item.color}`} />
                       </div>
@@ -74,7 +68,7 @@ export function ContactPage({ t, lang, onToast }: ContactPageProps) {
                         <p className="text-sm text-gray-500 font-medium mb-0.5">{item.label}</p>
                         <p className="font-bold text-lg group-hover:text-red-500 transition-colors" style={{ color: C.secondary }}>{item.value}</p>
                       </div>
-                    </a>
+                    </div>
                   )
                 })}
               </div>
@@ -126,11 +120,11 @@ export function ContactPage({ t, lang, onToast }: ContactPageProps) {
                   placeholder={t.contact.form.message} rows={5} required
                   className={`w-full px-5 py-4 bg-gray-50/80 border border-gray-200 rounded-2xl font-medium focus:outline-none focus:bg-white focus:border-red-400 focus:ring-4 focus:ring-red-500/10 transition-all resize-none ${isRtl ? 'text-right' : 'text-left'}`} />
               </div>
-              <button type="submit" disabled={submitting}
+              <button type="submit"
                 className="w-full py-5 text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-red-500/30 active:scale-[0.98] transition-all disabled:opacity-70 text-lg"
                 style={{ backgroundColor: C.primary }}>
-                {submitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6" />}
-                {submitting ? (lang === 'ar' ? 'جاري الإرسال...' : 'Sending...') : t.contact.form.submit}
+                <Send className="w-6 h-6" />
+                {t.contact.form.submit}
               </button>
             </form>
           </motion.div>

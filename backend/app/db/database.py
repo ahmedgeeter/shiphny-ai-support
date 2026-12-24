@@ -1,19 +1,19 @@
 """
-SupportBot Pro - Database Configuration
+Database configuration
 Async SQLAlchemy - lazy initialization for Render/cloud compatibility
 """
 
 import os
+
+from app.core.config import settings
 from sqlalchemy.ext.asyncio import (
-    AsyncSession,
     AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
     create_async_engine,
-    async_sessionmaker
 )
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.pool import NullPool
-
-from app.core.config import settings
 
 # Base class for models
 Base = declarative_base()
@@ -79,21 +79,9 @@ def get_session_factory() -> async_sessionmaker:
     return _session_factory
 
 
-# AsyncSessionLocal is now a callable that returns the factory.
-# This keeps backward compatibility: AsyncSessionLocal() still works.
-class _LazySessionLocal:
-    """Proxy that lazily creates the session factory on first call."""
-    def __call__(self):
-        return get_session_factory()()
-
-    def __enter__(self):
-        raise RuntimeError("Use 'async with AsyncSessionLocal() as session'")
-
-    async def __aenter__(self):
-        raise RuntimeError("Use 'async with AsyncSessionLocal() as session'")
-
-
-AsyncSessionLocal = get_session_factory  # simple callable alias
+def AsyncSessionLocal() -> AsyncSession:
+    """Open a session outside a request: `async with AsyncSessionLocal() as session`."""
+    return get_session_factory()()
 
 
 async def get_db():

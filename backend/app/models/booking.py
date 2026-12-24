@@ -1,13 +1,14 @@
 """
 Booking Model - Customer shipment bookings
-Created via website form, injected into AI knowledge base in real-time
+Created through the API; the owner can track them by reference
 """
 
 import enum
 from datetime import datetime
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, Enum, Float, ForeignKey
+from sqlalchemy import Column, DateTime, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
+
 from app.db.database import Base
 
 
@@ -56,24 +57,3 @@ class Booking(Base):
 
     def __repr__(self) -> str:
         return f"<Booking(ref={self.reference}, sender={self.sender_name}, status={self.status.value})>"
-
-    STATUS_AR = {
-        "pending":   "قيد الانتظار",
-        "confirmed": "تم التأكيد",
-        "collected": "تم الاستلام من المرسل",
-        "delivered": "تم التوصيل",
-        "cancelled": "ملغي",
-    }
-
-    def to_ai_context(self, mask_phone: bool = True) -> str:
-        """Return a human-readable summary for injection into the AI system prompt. Never expose email."""
-        status_ar = self.STATUS_AR.get(self.status.value, self.status.value)
-        return (
-            f"رقم الشحنة: {self.reference} | "
-            f"الاسم: {self.sender_name} | "
-            f"الخدمة: {self.service_type} | "
-            f"من: {self.pickup_address} → إلى: {self.delivery_address} | "
-            f"الحالة: {status_ar} | "
-            f"الوزن: {self.weight_kg or 'غير محدد'} كجم | "
-            f"تاريخ الحجز: {self.created_at.strftime('%Y-%m-%d %H:%M') if self.created_at else '-'}"
-        )

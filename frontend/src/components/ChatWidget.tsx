@@ -87,9 +87,7 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
         headers,
         body: JSON.stringify({
           message: userText,
-          customer_id: 1,
-          session_id: sessionId,
-          language: 'ar'
+          session_id: sessionId
         }),
         signal: controller.signal
       })
@@ -140,8 +138,8 @@ export function ChatWidget({ apiStatus }: ChatWidgetProps) {
           <div>
             <h2 className="text-base sm:text-lg font-semibold text-white">سارة - مساعدة العملاء</h2>
             <p className="text-white/80 text-xs sm:text-sm flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              متصل الآن · دعم 24/7
+              <span className={`w-2 h-2 rounded-full ${apiStatus === 'online' ? 'bg-green-400 animate-pulse' : 'bg-yellow-300'}`} />
+              {apiStatus === 'online' ? 'متصل الآن' : 'الخادم يستعد، أول رد قد يستغرق دقيقة'}
             </p>
           </div>
         </div>
@@ -239,13 +237,14 @@ export function PersistentChat({ apiStatus, lang }: { apiStatus: 'checking' | 'o
     <div className={`fixed bottom-6 ${isRtl ? 'left-6' : 'right-6'} z-[100]`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={isRtl ? 'المحادثة' : 'Chat'}
         className="w-14 h-14 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg hover:shadow-red-500/30 hover:scale-105 active:scale-95 transition-all"
       >
         {isOpen ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
       </button>
 
       {isOpen && (
-        <div className={`absolute bottom-20 ${isRtl ? 'left-0' : 'right-0'} w-[350px] shadow-2xl`}>
+        <div className={`absolute bottom-20 ${isRtl ? 'left-0' : 'right-0'} w-[min(350px,calc(100vw-3rem))] shadow-2xl`}>
           <ChatWidget apiStatus={apiStatus} />
         </div>
       )}

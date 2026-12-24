@@ -1,5 +1,1 @@
-"""SupportBot Pro - Services"""
-
-from app.services.groq_ai import GroqAIService
-
-__all__ = ["GroqAIService"]
+"""Business logic for the support agent."""

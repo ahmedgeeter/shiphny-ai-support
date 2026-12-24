@@ -27,13 +27,13 @@ spec:
             {{- toYaml .Values.backend.resources | nindent 12 }}
           livenessProbe:
             httpGet:
-              path: /docs
+              path: /api/health
               port: 8000
             initialDelaySeconds: 15
             periodSeconds: 10
           readinessProbe:
             httpGet:
-              path: /docs
+              path: /api/health
               port: 8000
             initialDelaySeconds: 5
             periodSeconds: 5
