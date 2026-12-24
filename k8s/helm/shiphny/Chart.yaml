@@ -1,5 +1,5 @@
 apiVersion: v2
-name: shippny
+name: shiphny
 description: Shiphny AI support: API, web app and a demo PostgreSQL
 type: application
 version: 0.1.0

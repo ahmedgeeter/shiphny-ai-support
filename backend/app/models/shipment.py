@@ -1,5 +1,5 @@
 """
-Shipment Model - Enterprise Shipment Tracking
+Shipment Model
 """
 
 import enum
@@ -20,7 +20,7 @@ class ShipmentStatus(str, enum.Enum):
 
 
 class Shipment(Base):
-    """Enterprise Shipment profile."""
+    """A shipment and its tracking status."""
     
     __tablename__ = "shipments"
     

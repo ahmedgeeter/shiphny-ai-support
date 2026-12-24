@@ -13,11 +13,11 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "shippny-tf-state-322824640926"      # Ensure this bucket exists in your AWS account
+    bucket         = "shiphny-tf-state-322824640926"      # Ensure this bucket exists in your AWS account
     key            = "infrastructure/terraform.tfstate"
     region         = "us-east-1"
     encrypt        = true
-    dynamodb_table = "shippny-terraform-locks"             # Ensure this DynamoDB table exists with a Partition key LockID (String)
+    dynamodb_table = "shiphny-terraform-locks"             # Ensure this DynamoDB table exists with a Partition key LockID (String)
   }
 }
 
@@ -75,7 +75,7 @@ module "vpc" {
 # ------------------------------------------------------------------------------
 # ECR Repositories
 # ------------------------------------------------------------------------------
-resource "aws_ecr_repository" "shippny_repos" {
+resource "aws_ecr_repository" "shiphny_repos" {
   for_each             = toset(var.ecr_repository_names)
   name                 = each.value
   image_tag_mutability = "MUTABLE"
@@ -107,7 +107,7 @@ module "eks" {
   }
 
   eks_managed_node_groups = {
-    shippny_node_group = {
+    shiphny_node_group = {
       min_size     = 1
       max_size     = 3
       desired_size = 2

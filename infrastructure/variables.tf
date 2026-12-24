@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "cluster_name" {
   description = "Name of the EKS cluster"
   type        = string
-  default     = "shippny-eks-cluster"
+  default     = "shiphny-eks-cluster"
 }
 
 variable "vpc_cidr" {
@@ -25,5 +25,5 @@ variable "node_instance_types" {
 variable "ecr_repository_names" {
   description = "List of ECR repository names to create"
   type        = list(string)
-  default     = ["shippny-backend", "shippny-frontend"]
+  default     = ["shiphny-backend", "shiphny-frontend"]
 }

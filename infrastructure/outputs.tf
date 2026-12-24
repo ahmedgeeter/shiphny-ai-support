@@ -15,7 +15,7 @@ output "cluster_name" {
 
 output "ecr_repository_urls" {
   description = "URLs of the created ECR repositories"
-  value       = { for repo, ecr in aws_ecr_repository.shippny_repos : repo => ecr.repository_url }
+  value       = { for repo, ecr in aws_ecr_repository.shiphny_repos : repo => ecr.repository_url }
 }
 
 output "configure_kubectl" {

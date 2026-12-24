@@ -1,5 +1,5 @@
 """
-Invoice Model - Enterprise Billing Info
+Invoice Model
 """
 
 import enum
@@ -19,7 +19,7 @@ class InvoiceStatus(str, enum.Enum):
 
 
 class Invoice(Base):
-    """Enterprise Invoice profile."""
+    """An invoice."""
     
     __tablename__ = "invoices"
     
