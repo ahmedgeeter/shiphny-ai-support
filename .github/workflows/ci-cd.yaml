@@ -66,11 +66,11 @@ jobs:
         with:
           context: ./backend
           push: true
-          tags: ghcr.io/${{ env.REPO }}/shippny-backend:${{ github.sha }}
+          tags: ghcr.io/${{ env.REPO }}/shiphny-backend:${{ github.sha }}
 
       - name: Build and push frontend
         uses: docker/build-push-action@v5
         with:
           context: ./frontend
           push: true
-          tags: ghcr.io/${{ env.REPO }}/shippny-frontend:${{ github.sha }}
+          tags: ghcr.io/${{ env.REPO }}/shiphny-frontend:${{ github.sha }}

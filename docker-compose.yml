@@ -1,11 +1,11 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: shippny_db
+    container_name: shiphny_db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: shippny_db
+      POSTGRES_DB: shiphny_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -21,11 +21,11 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       target: production
-    container_name: shippny_backend
+    container_name: shiphny_backend
     env_file: ./backend/.env
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/shippny_db
-      DATABASE_URL_SYNC: postgresql://postgres:postgres@db:5432/shippny_db
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/shiphny_db
+      DATABASE_URL_SYNC: postgresql://postgres:postgres@db:5432/shiphny_db
     ports:
       - "8000:8000"
     depends_on:
@@ -39,7 +39,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: production
-    container_name: shippny_frontend
+    container_name: shiphny_frontend
     ports:
       - "3000:80"
     depends_on:

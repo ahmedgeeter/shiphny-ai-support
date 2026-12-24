@@ -1,7 +1,7 @@
 backend:
   replicaCount: 2
   image:
-    repository: "ghcr.io/ahmedgeeter/shiphny-ai-support/shippny-backend"
+    repository: "ghcr.io/ahmedgeeter/shiphny-ai-support/shiphny-backend"
     tag: "" # commit SHA built by CI, passed with --set
     pullPolicy: Always
   service:
@@ -23,7 +23,7 @@ backend:
 frontend:
   replicaCount: 2
   image:
-    repository: "ghcr.io/ahmedgeeter/shiphny-ai-support/shippny-frontend"
+    repository: "ghcr.io/ahmedgeeter/shiphny-ai-support/shiphny-frontend"
     tag: "" # commit SHA built by CI, passed with --set
     pullPolicy: Always
   service:
@@ -41,7 +41,7 @@ ingress:
   enabled: true
   className: "nginx"
   hosts:
-    - host: shippny.local
+    - host: shiphny.local
       paths:
         - path: /
           pathType: Prefix
@@ -53,7 +53,7 @@ ingress:
 # Runs inside the cluster without a persistent volume: for trying the chart only.
 database:
   postgresUser: "postgres"
-  postgresDb: "shippny_db"
+  postgresDb: "shiphny_db"
   postgresPassword: "" # required, pass with --set
 
 secrets:

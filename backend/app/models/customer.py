@@ -1,5 +1,5 @@
 """
-Customer Model - Enterprise Customer Profile
+Customer Model
 """
 
 import enum
@@ -12,7 +12,7 @@ from app.db.database import Base
 
 
 class CustomerTier(str, enum.Enum):
-    """Customer tier for enterprise segmentation."""
+    """Customer tier."""
     bronze = "bronze"
     silver = "silver"
     gold = "gold"
@@ -26,7 +26,7 @@ class RoleEnum(str, enum.Enum):
 
 
 class Customer(Base):
-    """Enterprise Customer profile."""
+    """A customer profile."""
     
     __tablename__ = "customers"
     

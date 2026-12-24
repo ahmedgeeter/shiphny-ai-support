@@ -1,70 +1,61 @@
-# 🚢 Shiphny — AI Support Agent for a Shipping Company
+# Shiphny
 
-A customer support chat for a **fictional** Egyptian shipping company, built with **FastAPI**, **LangGraph** and **React**. The company, its prices and its shipments are demo data.
+[![CI](https://github.com/ahmedgeeter/shiphny-ai-support/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/ahmedgeeter/shiphny-ai-support/actions/workflows/ci-cd.yaml)
 
----
+AI customer support in Arabic and English for a **fictional** shipping company. This is an independent demo project: the company, its prices, customers and shipments are all sample data, and it was not built for a real business.
 
-## 🏗️ Architecture Overview
+**[Open the demo](https://shiphny-ai-support.vercel.app/)**. The backend runs on free hosting, so the first reply can take up to a minute.
 
-One FastAPI backend serves the REST API and runs the agent:
+## Problem
 
-```
-┌──────────────────┐
-│   React Client   │ (Vite / TypeScript / Tailwind)
-└─────────┬────────┘
-          │ REST             
-          ▼
-┌──────────────────┐
-│  FastAPI Gateway │ (Auth, RBAC)
-└────┬─────────┬───┘
-     │         │
-     │         ▼
-     │    ┌──────────────────────────────────────────────┐
-     │    │ LangGraph Agentic Workflow                   │
-     │    │ - Cyclic State Machine                       │
-     │    │ - Tools chosen by user role                  │
-     │    │ - Multi-Provider Fallback                    │
-     │    └──────────────────────────────────────────────┘
-     ▼
-┌──────────────┐
-│  PostgreSQL  │
-└──────────────┘
+A support agent that can read and cancel shipments must not be talked into showing one customer's data to another. A rule in the prompt is not enough, because the customer also writes into the prompt. Here the model can ask for an action, but Python code decides whether it is allowed.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Customer] --> W[React frontend]
+    W -->|REST| A[FastAPI backend]
+    A --> G[LangGraph agent]
+    G <-->|tool calls| T[Tools with identity checks]
+    T --> D[(PostgreSQL or SQLite)]
+    G --> M{Model provider}
+    M -->|1| Q[Groq]
+    M -->|2| E[Gemini]
+    M -->|3| O[OpenAI]
+    M -->|all failed| F[Rule-based reply]
 ```
 
----
+- **Tools by role.** Reading or cancelling a shipment needs the owner's email or full phone number. Billing needs both. Only admins get the customer search tool.
+- **Provider fallback.** The backend uses whichever keys are set, in the order above. If every provider fails, the reply is a fixed one marked `"source": "fallback"`.
+- **Memory.** Each user and session has a separate conversation, kept in the backend process.
 
-## ⚡ Core Engineering Highlights
+## Tech stack
 
-- **Tool boundaries by role:** The agent answers shipment questions through tools. Reading or cancelling a shipment needs the owner's email or full phone number, billing needs both, and only admins get the customer search tool. These checks run in Python, not in the prompt.
-- **Provider fallback:** Groq, then Gemini, then OpenAI, using whichever keys are set. If all fail, the API returns a canned reply marked `"source": "fallback"`.
-- **Data layer:** Async SQLAlchemy models with Alembic migrations, on PostgreSQL in Docker Compose and SQLite by default.
-- **Conversation memory:** Kept in the backend process, separately for each user and session. It is lost on restart and is not shared between replicas.
-- **Containerized Infrastructure:** Declarative orchestration via Docker Compose for local development, with Helm charts and Terraform templates for Kubernetes (EKS). The live demo runs on Vercel and Render, not on EKS.
+| Part | Tools |
+|---|---|
+| Backend | Python 3.12, FastAPI, LangGraph, SQLAlchemy (async), Alembic |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS |
+| Data | PostgreSQL in Docker Compose, SQLite by default |
+| Delivery | Docker, GitHub Actions, Vercel (frontend), Render (backend) |
 
----
+The `k8s/` and `infrastructure/` folders hold a Helm chart, an Argo CD application and Terraform for AWS EKS. They are templates and have not been used for a live cluster.
 
-## 🚀 Getting Started
-
-### 1. Clone & Configure
+## Run it
 
 ```bash
 git clone https://github.com/ahmedgeeter/shiphny-ai-support.git
 cd shiphny-ai-support
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env   # add at least one model key
+docker compose up --build
 ```
 
-### 2. Run with Docker Compose
+- Frontend: `http://localhost:3000`
+- API docs: `http://localhost:8000/api/docs`
 
-```bash
-docker-compose up --build
-```
+Without a model key the chat still works, but gives only the rule-based replies.
 
-The services will spin up on:
-- **Backend API:** `http://localhost:8000/api/docs`
-- **Frontend App:** `http://localhost:3000`
-- **PostgreSQL:** `localhost:5432`
-
-### 3. Run the tests
+## Tests
 
 ```bash
 cd backend
@@ -73,3 +64,16 @@ pytest
 ```
 
 The tests use a temporary SQLite database and a local fake model server, so they need no API keys.
+
+## Limitations
+
+- Answer quality has not been measured. The tests cover permissions, tools and fallback, not how good the replies are.
+- Conversation memory is lost on restart and is not shared between replicas.
+- An email or phone number is a weak proof of identity. A real company would send a one-time code.
+- Knowledge search matches keywords, not meaning.
+
+## Next
+
+1. Build a labelled set of Arabic and English support questions and measure answer accuracy and tool choice.
+2. Compare keyword search with embeddings and hybrid search on Egyptian Arabic questions.
+3. Store conversations in the database.

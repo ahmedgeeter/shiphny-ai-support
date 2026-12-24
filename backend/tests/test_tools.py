@@ -1,7 +1,9 @@
 import pytest
+from app.db.kb_articles import seed_knowledge_base
 from app.models.shipment import Shipment, ShipmentStatus
 from app.services.tools.billing_tools import get_billing_info
 from app.services.tools.identity import matches_phone
+from app.services.tools.kb_tools import search_knowledge_base
 from app.services.tools.shipment_tools import cancel_shipment, verify_and_get_shipment
 from sqlalchemy import select
 
@@ -49,3 +51,17 @@ async def test_billing_needs_email_and_phone(db):
 def test_missing_phone_never_matches():
     assert not matches_phone("", None)
     assert not matches_phone("", "")
+
+
+@pytest.mark.parametrize(
+    "query, title",
+    [
+        ("What does shipment insurance cover?", "Shipment Insurance"),
+        ("Can I return a shipment and get a refund?", "Returns & Refunds Policy"),
+        ("عايز أعرف أسعار الشحن للقاهرة", "أسعار الشحن"),
+    ],
+)
+async def test_most_relevant_article_comes_first(db, query, title):
+    await seed_knowledge_base()
+    reply = await search_knowledge_base.ainvoke({"query": query})
+    assert reply.split("Title: ")[1].startswith(title)
