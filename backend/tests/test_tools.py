@@ -5,6 +5,7 @@ from app.services.tools.billing_tools import get_billing_info
 from app.services.tools.identity import matches_phone
 from app.services.tools.kb_tools import search_knowledge_base
 from app.services.tools.shipment_tools import cancel_shipment, verify_and_get_shipment
+from scripts.eval_retrieval import evaluate
 from sqlalchemy import select
 
 
@@ -59,9 +60,22 @@ def test_missing_phone_never_matches():
         ("What does shipment insurance cover?", "Shipment Insurance"),
         ("Can I return a shipment and get a refund?", "Returns & Refunds Policy"),
         ("عايز أعرف أسعار الشحن للقاهرة", "أسعار الشحن"),
+        ("عايز اتابع الشحنه بتاعتي", "كيفية تتبع شحنتك"),
     ],
 )
 async def test_most_relevant_article_comes_first(db, query, title):
     await seed_knowledge_base()
     reply = await search_knowledge_base.ainvoke({"query": query})
     assert reply.split("Title: ")[1].startswith(title)
+
+
+async def test_unrelated_question_finds_no_article(db):
+    await seed_knowledge_base()
+    assert "No articles found" in await search_knowledge_base.ainvoke({"query": "xyzzy"})
+
+
+def test_retrieval_does_not_regress():
+    """The floors are the scores measured when the question set was added."""
+    scores = evaluate()
+    assert scores["Arabic"]["top1"] >= 19
+    assert scores["English"]["top1"] >= 14 and scores["English"]["top3"] >= 15
