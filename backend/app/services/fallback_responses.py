@@ -4,6 +4,8 @@ Canned replies in Arabic and English, used when no model provider answers.
 
 import re
 
+from app.services.text import normalize
+
 FALLBACK_RESPONSES_AR: dict[str, str] = {
     "shipping_status": """لتتبع شحنتك، يمكنك:
 
@@ -195,29 +197,35 @@ How can I help you today?""",
 
 
 # Most specific intents first: "how much is shipping" is about the price.
+# Arabic spelling variants need no entry of their own: both sides are normalized.
 INTENT_KEYWORDS: dict[str, list[str]] = {
     "refund_request": [
-        "استرجاع", "استرداد", "رجع", "ارجاع", "إرجاع", "مرتجع", "refund", "return", "money back",
+        "استرجاع", "استرد", "رجع", "إرجاع", "مرتجع",
+        "refund", "refunds", "return", "returns", "money back",
     ],
-    "insurance_inquiry": ["تأمين", "تامين", "تعويض", "insurance", "compensation"],
+    "insurance_inquiry": ["تأمين", "متأمن", "تعويض", "insurance", "insured", "compensation"],
     "complaint": [
         "شكوى", "مشكلة", "تأخرت", "اتأخر", "تالف", "مكسور", "سيء",
-        "complain", "problem", "broken", "damaged", "terrible", "late",
+        "complain", "complaint", "problem", "broken", "damaged", "terrible", "late",
     ],
     "business_inquiry": [
-        "شركات", "شركة", "تعاقد", "خصم", "business", "contract", "corporate", "bulk",
+        "شركات", "شركة", "تعاقد", "خصم", "خصومات",
+        "business", "businesses", "contract", "corporate", "bulk", "discount", "discounts",
     ],
     "shipping_price": [
-        "سعر", "أسعار", "اسعار", "تكلفة", "رسوم", "بكام", "كام", "price", "cost", "how much", "rate",
+        "سعر", "أسعار", "تكلفة", "رسوم", "كام",
+        "price", "prices", "cost", "how much", "rate", "rates",
     ],
     "payment_inquiry": ["دفع", "فودافون", "كاش", "فيزا", "تحويل", "payment", "pay", "cash", "visa"],
     "coverage_area": [
-        "محافظة", "محافظات", "تغطية", "توصلون", "بتوصلوا", "coverage", "governorate", "deliver to",
+        "محافظة", "محافظات", "تغطية", "توصلون", "بتوصلوا",
+        "coverage", "governorate", "governorates", "deliver to",
     ],
     "shipping_status": [
-        "تتبع", "أتابع", "متابعة", "فين", "موعد", "شحنتي", "وصلت", "track", "where is", "status",
+        "تتبع", "أتابع", "متابعة", "فين", "موعد", "شحنتي", "وصلت", "هيوصل", "امتى",
+        "track", "where is", "status", "arrive",
     ],
-    "greeting": ["مرحبا", "اهلا", "أهلا", "السلام", "صباح", "مساء", "hello", "hi", "hey", "good"],
+    "greeting": ["مرحبا", "أهلا", "السلام", "صباح", "مساء", "hello", "hi", "hey", "good"],
 }
 
 _ARABIC = re.compile(r"[\u0600-\u06FF]")
@@ -225,13 +233,13 @@ _ARABIC = re.compile(r"[\u0600-\u06FF]")
 
 def _mentions(message: str, keyword: str) -> bool:
     if _ARABIC.search(keyword):
-        return keyword in message
+        return normalize(keyword) in message
     # Whole words only, so "hi" does not match "shipping".
     return re.search(rf"\b{re.escape(keyword)}\b", message) is not None
 
 
 def detect_intent(message: str) -> str:
-    message = message.lower()
+    message = normalize(message)
     for intent, keywords in INTENT_KEYWORDS.items():
         if any(_mentions(message, keyword) for keyword in keywords):
             return intent
