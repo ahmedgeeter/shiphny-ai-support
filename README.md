@@ -65,9 +65,18 @@ pytest
 
 The tests use a temporary SQLite database and a local fake model server, so they need no API keys.
 
+Knowledge search has its own check on 35 hand-written questions, each labelled with the article that answers it. Run `python scripts/eval_retrieval.py` in `backend`:
+
+| Questions | Right article first | Right article in the top 3 |
+|---|---|---|
+| Arabic (20) | 19 | 19 |
+| English (15) | 14 | 15 |
+
+This is a small set written for this project, so it catches regressions but does not predict results on real customer questions.
+
 ## Limitations
 
-- Answer quality has not been measured. The tests cover permissions, tools and fallback, not how good the replies are.
+- Answer quality has not been measured. The tests cover permissions, tools, fallback and knowledge search, not how good the replies are.
 - Conversation memory is lost on restart and is not shared between replicas.
 - An email or phone number is a weak proof of identity. A real company would send a one-time code.
 - Knowledge search matches keywords, not meaning.

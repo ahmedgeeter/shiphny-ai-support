@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select
+from sqlalchemy import select
 
 from app.db.database import AsyncSessionLocal
 from app.models.knowledge_base import KnowledgeBaseArticle
@@ -12,21 +12,35 @@ from app.services.tools.errors import TOOL_ERROR
 
 logger = logging.getLogger(__name__)
 
-def _rank(articles: Sequence[KnowledgeBaseArticle], words: list[str]) -> list[KnowledgeBaseArticle]:
+_DIACRITICS = re.compile("[\u064b-\u0652\u0640]")  # short vowels and tatweel
+_LETTER_VARIANTS = str.maketrans("أإآىة", "ااايه")
+
+
+def normalize(text: str) -> str:
+    """Lowercase and unify Arabic spellings, so "الشحنه" matches "الشحنة"."""
+    return _DIACRITICS.sub("", text.lower()).translate(_LETTER_VARIANTS)
+
+
+def rank_articles(
+    articles: Sequence[KnowledgeBaseArticle], query: str
+) -> list[KnowledgeBaseArticle]:
     """
-    Best match first. A word counts more in the title or keywords than in the body,
-    and less when many articles contain it, such as "shipping".
+    Articles that share a word with the query, best match first. A word counts more
+    in the title or keywords than in the body, and less when many articles contain
+    it, such as "shipping".
     """
-    headings = [f"{a.title} {a.keywords or ''}".lower() for a in articles]
-    bodies = [a.content.lower() for a in articles]
+    query = normalize(query)
+    words = {w for w in re.findall(r"\w+", query) if len(w) > 2} or {query.strip()}
+    headings = [normalize(f"{a.title} {a.keywords or ''}") for a in articles]
+    bodies = [normalize(a.content) for a in articles]
     scores = [0.0] * len(articles)
-    for word in {w.lower() for w in words}:
+    for word in words:
         points = [3 * (word in h) + (word in b) for h, b in zip(headings, bodies)]
         found_in = sum(p > 0 for p in points)
         if found_in:
             scores = [s + p / found_in for s, p in zip(scores, points)]
     order = sorted(range(len(articles)), key=lambda i: scores[i], reverse=True)
-    return [articles[i] for i in order]
+    return [articles[i] for i in order if scores[i] > 0]
 
 
 class SearchKBArgs(BaseModel):
@@ -41,25 +55,12 @@ async def search_knowledge_base(query: str) -> str:
     """
     try:
         async with AsyncSessionLocal() as session:
-            # We will split the query into words and search for any of them in title or content
-            words = [w for w in re.findall(r"\w+", query) if len(w) > 2]
-            if not words:
-                words = [query.strip()]
-                
-            conditions = []
-            for word in words:
-                conditions.append(KnowledgeBaseArticle.title.ilike(f"%{word}%"))
-                conditions.append(KnowledgeBaseArticle.content.ilike(f"%{word}%"))
-                conditions.append(KnowledgeBaseArticle.keywords.ilike(f"%{word}%"))
-                
-            stmt = select(KnowledgeBaseArticle).where(
-                KnowledgeBaseArticle.is_active.is_(True),
-                or_(*conditions)
+            # Matching runs in Python because SQL ILIKE cannot unify Arabic spellings.
+            result = await session.execute(
+                select(KnowledgeBaseArticle).where(KnowledgeBaseArticle.is_active.is_(True))
             )
+            articles = rank_articles(result.scalars().all(), query)[:3]
 
-            result = await session.execute(stmt)
-            articles = _rank(result.scalars().all(), words)[:3]
-            
             if not articles:
                 return f"No articles found in the knowledge base matching '{query}'. Advise the customer to contact support directly."
             
